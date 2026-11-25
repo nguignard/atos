@@ -1,5 +1,7 @@
 package fr.nguignard.users.domain;
 
+import java.util.Locale;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -24,11 +26,16 @@ public class User {
 	@Column(name = "user_name", nullable = false)
 	private String userName;
 
+	// Lower-case copy of userName: the database cannot index LOWER(user_name), so uniqueness without case lives here.
+	@Column(name = "user_name_key", nullable = false)
+	private String userNameKey;
+
 	protected User() {
 	}
 
 	public User(String userName) {
 		this.userName = userName;
+		this.userNameKey = userName == null ? null : userName.toLowerCase(Locale.ROOT);
 	}
 
 	public Long getId() {
