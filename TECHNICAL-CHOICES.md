@@ -8,3 +8,8 @@ We add a row when we make a decision.
 | Java 21 | Java 17 | Java 21 is the latest LTS version. It has modern language features. Spring Boot 3.5 supports it. |
 | Spring Boot 3.5.16 | Spring Boot 4.2.0 (the latest version, the Initializr default) | The project stays on version 3.5.x. The site start.spring.io does not offer 3.5.x anymore. So we set the parent version by hand. We use the 3.5.x starter names (`web`, `validation`, `actuator`, `test`). We do not use the 4.x names (`webmvc`, `*-test`). |
 | Maven (with the wrapper) | Gradle | Most Java developers know Maven. The `mvnw` wrapper fixes the Maven version. So everyone builds the project the same way. |
+| H2 database, in memory | PostgreSQL in Docker | The spec asks for an embedded database as a bonus. Someone can run the app with no database to install. The data is lost when the app stops. This is fine for a test project. |
+| Liquibase for the schema | Hibernate creates the tables (`ddl-auto=create`) | The schema lives in versioned files. Each change is a new changeset. Hibernate only checks the schema (`ddl-auto=validate`). |
+| Liquibase changelog in YAML | XML or SQL | YAML is short and easy to read. |
+| `open-in-view` off | The Spring Boot default (on) | The database session closes at the end of the service call. The web layer cannot run hidden SQL queries. |
+| H2 console only in the `dev` profile | Console always on | The console gives full access to the database. Only developers need it. |
