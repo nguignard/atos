@@ -3,9 +3,9 @@
 This project is an API for user registration.
 It uses Java 21, Spring Boot 3.5 and Maven.
 
-The project is empty for now.
+The project has no business code for now.
 It builds and it starts.
-It has no business code and no database.
+It has an embedded database, but no table yet.
 
 ## What you need
 
@@ -65,6 +65,36 @@ The app answers:
 ```json
 {"status":"UP"}
 ```
+
+## Database
+
+The app uses an H2 database in memory.
+You do not need to install a database.
+The data is lost when the app stops.
+
+Liquibase creates the schema when the app starts.
+The changelog is in `src/main/resources/db/changelog/`.
+
+## Dev profile
+
+The `dev` profile turns on the H2 console.
+The console is a web page to look at the database.
+
+Start the app with the `dev` profile:
+
+```sh
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Then open http://localhost:8080/h2-console and use these values:
+
+| Field | Value |
+|---|---|
+| JDBC URL | `jdbc:h2:mem:users` |
+| User Name | `sa` |
+| Password | (empty) |
+
+Without the `dev` profile, the console is off.
 
 ## More
 
