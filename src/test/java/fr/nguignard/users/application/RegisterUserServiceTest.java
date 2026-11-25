@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,7 +26,7 @@ class RegisterUserServiceTest {
 	private RegisterUserService registerUserService;
 
 	@Test
-	void registerSavesTheUserAndReturnsIt() {
+	void register_shouldSaveTheUserAndReturnIt_whenUserNameIsFree() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
 		var result = registerUserService.register(new RegisterUserCommand("alice"));
@@ -34,7 +35,7 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
-	void registerTrimsTheUserName() {
+	void register_shouldTrimTheUserName_whenItHasSpacesAround() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
 		var result = registerUserService.register(new RegisterUserCommand("  alice  "));
@@ -43,11 +44,19 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
-	void registerRefusesATakenUserName() {
+	void register_shouldThrowUserNameAlreadyTaken_whenUserNameExists() {
 		given(userRepository.existsByUserNameIgnoreCase("Alice")).willReturn(true);
 
 		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("Alice")))
 				.isInstanceOf(UserNameAlreadyTakenException.class);
 		then(userRepository).should(never()).save(any());
+	}
+
+	@Test
+	void register_shouldThrowUserNameAlreadyTaken_whenTheDatabaseRefusesADuplicate() {
+		given(userRepository.save(any())).willThrow(new DataIntegrityViolationException("uk_users_user_name_key"));
+
+		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("alice")))
+				.isInstanceOf(UserNameAlreadyTakenException.class);
 	}
 }
