@@ -29,4 +29,13 @@ class RegisterUserServiceTest {
 
 		assertThat(result.getUserName()).isEqualTo("alice");
 	}
+
+	@Test
+	void registerTrimsTheUserName() {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(new RegisterUserCommand("  alice  "));
+
+		assertThat(result.getUserName()).isEqualTo("alice");
+	}
 }
