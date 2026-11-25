@@ -66,6 +66,38 @@
 				</configuration>
 			</plugin>
 			<plugin>
+				<groupId>org.openapitools</groupId>
+				<artifactId>openapi-generator-maven-plugin</artifactId>
+				<version>7.27.0</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+						<configuration>
+							<inputSpec>${project.basedir}/src/main/resources/openapi/users-api.yaml</inputSpec>
+							<generatorName>spring</generatorName>
+							<apiPackage>fr.nguignard.users.interfaces.rest.api</apiPackage>
+							<modelPackage>fr.nguignard.users.interfaces.rest.model</modelPackage>
+							<generateSupportingFiles>false</generateSupportingFiles>
+							<configOptions>
+								<interfaceOnly>true</interfaceOnly>
+								<skipDefaultInterface>true</skipDefaultInterface>
+								<useSpringBoot3>true</useSpringBoot3>
+								<useBeanValidation>true</useBeanValidation>
+								<useRecords>false</useRecords>
+								<openApiNullable>false</openApiNullable>
+								<generateJsonIncludeAnnotations>false</generateJsonIncludeAnnotations>
+								<generateJsonSetterNullsAnnotations>false</generateJsonSetterNullsAnnotations>
+								<useTags>true</useTags>
+								<documentationProvider>none</documentationProvider>
+								<annotationLibrary>none</annotationLibrary>
+							</configOptions>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.16</version>
