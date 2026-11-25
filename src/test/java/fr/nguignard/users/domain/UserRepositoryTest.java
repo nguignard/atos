@@ -29,4 +29,13 @@ class UserRepositoryTest {
 			assertThat(user.getUserName()).isEqualTo("alice");
 		});
 	}
+
+	@Test
+	void existsByUserNameIgnoresTheCase() {
+		userRepository.save(new User("alice"));
+		entityManager.flush();
+
+		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
+		assertThat(userRepository.existsByUserNameIgnoreCase("bob")).isFalse();
+	}
 }

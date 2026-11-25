@@ -15,6 +15,10 @@ class RegisterUserService implements RegisterUser {
 
 	@Override
 	public User register(RegisterUserCommand command) {
-		return userRepository.save(new User(command.userName().strip()));
+		var userName = command.userName().strip();
+		if (userRepository.existsByUserNameIgnoreCase(userName)) {
+			throw new UserNameAlreadyTakenException();
+		}
+		return userRepository.save(new User(userName));
 	}
 }
