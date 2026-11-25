@@ -1,9 +1,14 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.util.stream.Stream;
+
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
+import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -12,10 +17,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
@@ -29,7 +37,7 @@ class UserControllerTest {
 	private RegisterUser registerUser;
 
 	@Test
-	void registerUserReturnsCreatedWithLocationAndBody() throws Exception {
+	void registerUser_shouldReturn201WithLocationAndBody_whenUserNameIsValid() throws Exception {
 		var alice = new User("alice");
 		ReflectionTestUtils.setField(alice, "id", 1L);
 		given(registerUser.register(new RegisterUserCommand("alice"))).willReturn(alice);
@@ -44,5 +52,48 @@ class UserControllerTest {
 				.andExpect(content().json("""
 						{"id": 1, "userName": "alice"}
 						""", true));
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidBodies")
+	void registerUser_shouldReturn400WithTheFieldInError_whenUserNameIsInvalid(String body) throws Exception {
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors[0].field").value("userName"));
+
+		then(registerUser).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void registerUser_shouldReturn409_whenUserNameIsAlreadyTaken() throws Exception {
+		given(registerUser.register(any())).willThrow(new UserNameAlreadyTakenException());
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "Alice"}
+								"""))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(409))
+				.andExpect(jsonPath("$.title").value("Conflict"))
+				.andExpect(jsonPath("$.detail").value("User name is already taken"))
+				.andExpect(jsonPath("$.instance").value("/api/users"));
+	}
+
+	private static Stream<String> invalidBodies() {
+		var maxLength = User.MAX_USER_NAME_LENGTH;
+		return Stream.of(
+				"{}",
+				"""
+						{"userName": ""}""",
+				"""
+						{"userName": "   "}""",
+				"{\"userName\": \"" + "a".repeat(maxLength + 1) + "\"}",
+				"{\"userName\": \" " + "a".repeat(maxLength) + " \"}");
 	}
 }
