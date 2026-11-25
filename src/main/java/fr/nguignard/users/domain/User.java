@@ -11,6 +11,8 @@ import jakarta.persistence.Table;
 @Table(name = "users")
 public class User {
 
+	public static final int MAX_USER_NAME_LENGTH = 50;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
