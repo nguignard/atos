@@ -1,13 +1,35 @@
 package fr.nguignard.users.interfaces.rest;
 
+import fr.nguignard.users.application.UserNameAlreadyTakenException;
+import fr.nguignard.users.interfaces.rest.model.FieldError;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+	@Override
+	protected ResponseEntity<Object> handleMethodArgumentNotValid(
+			MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		var errors = exception.getBindingResult().getFieldErrors().stream()
+				.map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
+				.toList();
+		exception.getBody().setProperty("errors", errors);
+		return super.handleMethodArgumentNotValid(exception, headers, status, request);
+	}
+
+	@ExceptionHandler(UserNameAlreadyTakenException.class)
+	ProblemDetail handleUserNameAlreadyTaken() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "User name is already taken");
+	}
 
 	@ExceptionHandler(Exception.class)
 	ProblemDetail handleUnexpected(Exception exception) {
