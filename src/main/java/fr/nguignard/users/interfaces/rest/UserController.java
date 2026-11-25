@@ -1,5 +1,7 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.net.URI;
+
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.interfaces.rest.api.UsersApi;
 import fr.nguignard.users.interfaces.rest.model.UserCreationRequest;
@@ -20,6 +22,8 @@ class UserController implements UsersApi {
 
 	@Override
 	public ResponseEntity<UserResponse> registerUser(UserCreationRequest userCreationRequest) {
-		throw new UnsupportedOperationException("not implemented yet");
+		var user = registerUser.register(mapper.toCommand(userCreationRequest));
+		var location = URI.create(PATH_REGISTER_USER + "/" + user.getId());
+		return ResponseEntity.created(location).body(mapper.toResponse(user));
 	}
 }
