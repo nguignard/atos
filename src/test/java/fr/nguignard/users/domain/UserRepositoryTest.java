@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +40,17 @@ class UserRepositoryTest {
 
 		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
 		assertThat(userRepository.existsByUserNameIgnoreCase("bob")).isFalse();
+	}
+
+	@Test
+	void save_shouldThrow_whenNameIsTakenWithAnotherCase() {
+		userRepository.save(new User("alice"));
+		entityManager.flush();
+
+		assertThatThrownBy(() -> {
+			userRepository.save(new User("Alice"));
+			entityManager.flush();
+		}).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test
