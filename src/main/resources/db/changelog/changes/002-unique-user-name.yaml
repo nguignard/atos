@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-unique-user-name
+      author: quentin
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: user_name_key
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: user_name_key
+            constraintName: uk_users_user_name_key
