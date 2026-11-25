@@ -37,6 +37,45 @@ paths:
               example:
                 id: 1
                 userName: alice
+        '400':
+          description: The request is not valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Invalid request content.
+                instance: /api/users
+                errors:
+                  - field: userName
+                    message: size must be between 1 and 50
+        '409':
+          description: The user name is already taken.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: User name is already taken
+                instance: /api/users
+        '415':
+          description: The content type is not JSON.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: Unexpected error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
 
 components:
   schemas:
@@ -46,6 +85,9 @@ components:
       properties:
         userName:
           type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '.*\S.*'
           example: alice
 
     UserResponse:
@@ -59,3 +101,39 @@ components:
         userName:
           type: string
           example: alice
+
+    ProblemDetail:
+      type: object
+      required: [type, title, status, instance]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: Invalid request content.
+        instance:
+          type: string
+          example: /api/users
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: userName
+        message:
+          type: string
+          example: size must be between 1 and 50
