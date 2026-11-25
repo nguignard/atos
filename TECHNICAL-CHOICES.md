@@ -13,3 +13,5 @@ We add a row when we make a decision.
 | Liquibase changelog in YAML | XML or SQL | YAML is short and easy to read. |
 | `open-in-view` off | The Spring Boot default (on) | The database session closes at the end of the service call. The web layer cannot run hidden SQL queries. |
 | H2 console only in the `dev` profile | Console always on | The console gives full access to the database. Only developers need it. |
+| GitHub Actions for the CI | GitLab CI | The code is on GitHub. The CI runs next to the code, with no extra account. |
+| JaCoCo, report only | A coverage limit that blocks the build | The project has little code for now. A limit makes sense later. The report shows the real numbers. |

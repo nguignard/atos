@@ -1,5 +1,7 @@
 # users-api
 
+[![CI](https://github.com/nguignard/atos/actions/workflows/ci.yml/badge.svg)](https://github.com/nguignard/atos/actions/workflows/ci.yml)
+
 This project is an API for user registration.
 It uses Java 21, Spring Boot 3.5 and Maven.
 
@@ -95,6 +97,15 @@ Then open http://localhost:8080/h2-console and use these values:
 | Password | (empty) |
 
 Without the `dev` profile, the console is off.
+
+## CI and coverage
+
+GitHub Actions builds and tests the project.
+It runs on each push and each pull request to `dev` and `main`.
+
+JaCoCo measures the test coverage.
+After `./mvnw verify`, open `target/site/jacoco/index.html`.
+On GitHub, each run has a `jacoco-report` artifact.
 
 ## More
 
