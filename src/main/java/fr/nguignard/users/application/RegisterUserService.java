@@ -2,6 +2,7 @@ package fr.nguignard.users.application;
 
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,12 @@ class RegisterUserService implements RegisterUser {
 		if (userRepository.existsByUserNameIgnoreCase(userName)) {
 			throw new UserNameAlreadyTakenException();
 		}
-		return userRepository.save(new User(userName));
+		try {
+
+
+			return userRepository.save(new User(userName));
+		} catch (DataIntegrityViolationException exception) {
+			throw new UserNameAlreadyTakenException();
+		}
 	}
 }
