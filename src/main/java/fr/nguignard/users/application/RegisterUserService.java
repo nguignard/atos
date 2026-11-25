@@ -1,0 +1,20 @@
+package fr.nguignard.users.application;
+
+import fr.nguignard.users.domain.User;
+import fr.nguignard.users.domain.UserRepository;
+import org.springframework.stereotype.Service;
+
+@Service
+class RegisterUserService implements RegisterUser {
+
+	private final UserRepository userRepository;
+
+	RegisterUserService(UserRepository userRepository) {
+		this.userRepository = userRepository;
+	}
+
+	@Override
+	public User register(RegisterUserCommand command) {
+		return userRepository.save(new User(command.userName()));
+	}
+}
