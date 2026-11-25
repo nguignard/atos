@@ -15,3 +15,4 @@ We add a row when we make a decision.
 | H2 console only in the `dev` profile | Console always on | The console gives full access to the database. Only developers need it. |
 | GitHub Actions for the CI | GitLab CI | The code is on GitHub. The CI runs next to the code, with no extra account. |
 | JaCoCo, report only | A coverage limit that blocks the build | The project has little code for now. A limit makes sense later. The report shows the real numbers. |
+| MapStruct for the mapping | Mapping written by hand | MapStruct writes the mapping code at compile time. It warns when a field is not mapped. The mapping stays in one place. |
