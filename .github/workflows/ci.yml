@@ -25,6 +25,13 @@ jobs:
       - name: Build and test
         run: ./mvnw -B verify
 
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
