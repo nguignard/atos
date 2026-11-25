@@ -1,11 +1,13 @@
 package fr.nguignard.users.domain;
 
+import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 class UserRepositoryTest {
@@ -17,7 +19,7 @@ class UserRepositoryTest {
 	private TestEntityManager entityManager;
 
 	@Test
-	void savedUserCanBeReadBackById() {
+	void findById_shouldReturnTheUser_whenUserIsSaved() {
 		var saved = userRepository.save(new User("alice"));
 		entityManager.flush();
 		entityManager.clear();
@@ -31,11 +33,21 @@ class UserRepositoryTest {
 	}
 
 	@Test
-	void existsByUserNameIgnoresTheCase() {
+	void existsByUserNameIgnoreCase_shouldIgnoreTheCase_whenNameIsSaved() {
 		userRepository.save(new User("alice"));
 		entityManager.flush();
 
 		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
 		assertThat(userRepository.existsByUserNameIgnoreCase("bob")).isFalse();
+	}
+
+	@Test
+	void save_shouldThrow_whenNameIsBlank() {
+		var user = new User("   ");
+
+		assertThatThrownBy(() -> {
+			userRepository.save(user);
+			entityManager.flush();
+		}).isInstanceOf(ConstraintViolationException.class);
 	}
 }

@@ -1,43 +1,46 @@
 package fr.nguignard.users.domain;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UserTest {
 
+	private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
 	@Test
-	void constructor_shouldKeepTheName_whenNameHasMaxLength() {
-		// Given
-		var userName = "a".repeat(User.MAX_USER_NAME_LENGTH);
+	void validate_shouldReportNothing_whenNameHasMaxLength() {
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH));
 
-		// When
-		var user = new User(userName);
+		var violations = validator.validate(user);
 
-		// Then
-		assertThat(user.getUserName()).isEqualTo(userName);
+		assertThat(violations).isEmpty();
 	}
 
 	@ParameterizedTest
 	@NullAndEmptySource
 	@ValueSource(strings = {"   "})
-	void constructor_shouldThrow_whenNameIsMissingOrBlank(String userName) {
-		// When / Then
-		assertThatThrownBy(() -> new User(userName))
-				.isInstanceOf(IllegalArgumentException.class);
+	void validate_shouldReportUserName_whenNameIsMissingOrBlank(String userName) {
+		var violations = validator.validate(new User(userName));
+
+		assertThat(violations)
+				.extracting(violation -> violation.getPropertyPath().toString())
+				.containsExactly("userName");
 	}
 
 	@Test
-	void constructor_shouldThrow_whenNameIsTooLong() {
-		// Given
-		var userName = "a".repeat(User.MAX_USER_NAME_LENGTH + 1);
+	void validate_shouldReportUserName_whenNameIsTooLong() {
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH + 1));
 
-		// When / Then
-		assertThatThrownBy(() -> new User(userName))
-				.isInstanceOf(IllegalArgumentException.class);
+		var violations = validator.validate(user);
+
+		assertThat(violations)
+				.extracting(violation -> violation.getPropertyPath().toString())
+				.containsExactly("userName");
 	}
 }
