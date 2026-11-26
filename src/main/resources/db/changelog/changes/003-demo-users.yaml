@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-demo-users
+      author: quentin
+      context: dev
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: user_name
+                  value: alice
+              - column:
+                  name: user_name_key
+                  value: alice
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: user_name
+                  value: bob
+              - column:
+                  name: user_name_key
+                  value: bob

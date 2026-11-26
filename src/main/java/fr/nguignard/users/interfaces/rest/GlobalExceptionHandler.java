@@ -1,13 +1,17 @@
 package fr.nguignard.users.interfaces.rest;
 
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
+import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.interfaces.rest.model.FieldError;
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -19,7 +23,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(
-			MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+			@NonNull MethodArgumentNotValidException exception, @NonNull HttpHeaders headers,
+			@NonNull HttpStatusCode status, @NonNull WebRequest request) {
 		var errors = exception.getBindingResult().getFieldErrors().stream()
 				.map(error -> new FieldError(error.getField(), messageOf(error)))
 				.toList();
@@ -41,9 +46,32 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return error.unwrap(ConstraintViolation.class).getConstraintDescriptor().getAttributes().get("max");
 	}
 
+	@ExceptionHandler(ConstraintViolationException.class)
+	ProblemDetail handleConstraintViolation(ConstraintViolationException exception) {
+		var errors = exception.getConstraintViolations().stream()
+				.map(violation -> new FieldError(lastNodeOf(violation.getPropertyPath()), violation.getMessage()))
+				.toList();
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
+		problem.setProperty("errors", errors);
+		return problem;
+	}
+
+	private static String lastNodeOf(Path path) {
+		String name = null;
+		for (var node : path) {
+			name = node.getName();
+		}
+		return name;
+	}
+
 	@ExceptionHandler(UserNameAlreadyTakenException.class)
 	ProblemDetail handleUserNameAlreadyTaken() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "User name is already taken");
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	ProblemDetail handleUserNotFound() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "User not found");
 	}
 
 	@ExceptionHandler(Exception.class)

@@ -1,16 +1,42 @@
 {
 	"info": {
 		"name": "users-api",
-		"description": "Run the requests in order, on a fresh start of the app.",
+		"description": "Requests for the users API. Run them in order, on a fresh start of the app.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
 		{
 			"key": "baseUrl",
 			"value": "http://localhost:8080"
+		},
+		{
+			"key": "userId",
+			"value": ""
 		}
 	],
 	"item": [
+		{
+			"name": "Health - 200",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the app is UP', () => {",
+							"    pm.response.to.have.status(200);",
+							"    pm.expect(pm.response.json().status).to.eql('UP');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/actuator/health",
+				"description": "Checks that the app runs. Answer: {\"status\":\"UP\"}."
+			}
+		},
 		{
 			"name": "Register a user - 201",
 			"event": [
@@ -23,7 +49,8 @@
 							"    pm.response.to.have.status(201);",
 							"    pm.expect(pm.response.json().userName).to.eql('alice');",
 							"    pm.response.to.have.header('Location');",
-							"});"
+							"});",
+							"pm.collectionVariables.set('userId', pm.response.json().id);"
 						]
 					}
 				}
@@ -40,7 +67,52 @@
 					"mode": "raw",
 					"raw": "{\"userName\": \"  alice  \"}"
 				},
-				"url": "{{baseUrl}}/api/users"
+				"url": "{{baseUrl}}/api/users",
+				"description": "Registers a user. The user name is required, 50 characters at most. The app removes the spaces around it. Answer: 201 with the header Location: /api/users/{id}. This request saves the id in the variable userId."
+			}
+		},
+		{
+			"name": "Read the registered user - 200",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200 with the user', () => {",
+							"    pm.response.to.have.status(200);",
+							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/api/users/{{userId}}",
+				"description": "Reads the user registered by the first request, with the id saved in userId."
+			}
+		},
+		{
+			"name": "Read an unknown user - 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404 problem', () => {",
+							"    pm.response.to.have.status(404);",
+							"    pm.expect(pm.response.json().detail).to.eql('User not found');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/api/users/999999",
+				"description": "No user has this id. Errors use the Problem Details format (RFC 9457). An id that is not a number of 1 or more gives 400."
 			}
 		},
 		{
@@ -71,7 +143,8 @@
 					"mode": "raw",
 					"raw": "{\"userName\": \"Alice\"}"
 				},
-				"url": "{{baseUrl}}/api/users"
+				"url": "{{baseUrl}}/api/users",
+				"description": "The user name is unique, and the case does not count: alice and Alice are the same name."
 			}
 		},
 		{
@@ -102,7 +175,8 @@
 					"mode": "raw",
 					"raw": "{\"userName\": \"   \"}"
 				},
-				"url": "{{baseUrl}}/api/users"
+				"url": "{{baseUrl}}/api/users",
+				"description": "A name with only spaces is not valid. The field errors says which field is wrong and why."
 			}
 		}
 	]
