@@ -32,6 +32,6 @@ class UserController implements UsersApi {
 
 	@Override
 	public ResponseEntity<UserResponse> getUser(Long id) {
-		return ResponseEntity.notFound().build();
+		return ResponseEntity.ok(mapper.toResponse(findUser.find(id)));
 	}
 }

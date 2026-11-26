@@ -3,8 +3,10 @@ package fr.nguignard.users.application;
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 class FindUserService implements FindUser {
 
 	private final UserRepository userRepository;
@@ -15,6 +17,6 @@ class FindUserService implements FindUser {
 
 	@Override
 	public User find(long id) {
-		throw new UnsupportedOperationException("not implemented yet");
+		return userRepository.findById(id).orElseThrow();
 	}
 }
