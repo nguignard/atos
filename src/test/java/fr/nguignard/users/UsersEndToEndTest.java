@@ -33,7 +33,7 @@ class UsersEndToEndTest {
 	@Test
 	void registerUser_shouldReturn201AndSaveTheTrimmedName_whenNameHasSpacesAround() {
 		var response = register("""
-				{"userName": "  alice  "}
+				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
@@ -46,11 +46,11 @@ class UsersEndToEndTest {
 	@Test
 	void registerUser_shouldReturn409_whenNameIsTakenWithAnotherCase() {
 		register("""
-				{"userName": "alice"}
+				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
 		var response = register("""
-				{"userName": "Alice"}
+				{"userName": "Alice", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -62,7 +62,7 @@ class UsersEndToEndTest {
 	@Test
 	void registerUser_shouldReturn400WithTheFieldInError_whenNameIsBlank() {
 		var response = register("""
-				{"userName": "   "}
+				{"userName": "   ", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -75,7 +75,7 @@ class UsersEndToEndTest {
 	@Test
 	void getUser_shouldReturnTheRegisteredUser_whenCalledOnTheLocation() {
 		var location = register("""
-				{"userName": "  alice  "}
+				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
 				""").getHeaders().getLocation();
 
 		var response = restTemplate.getForEntity(location, String.class);
