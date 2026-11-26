@@ -16,6 +16,27 @@
 	],
 	"item": [
 		{
+			"name": "Health - 200",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the app is UP', () => {",
+							"    pm.response.to.have.status(200);",
+							"    pm.expect(pm.response.json().status).to.eql('UP');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/actuator/health"
+			}
+		},
+		{
 			"name": "Register a user - 201",
 			"event": [
 				{
