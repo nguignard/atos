@@ -1,5 +1,7 @@
 package fr.nguignard.users.domain;
 
+import java.time.LocalDate;
+
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +23,7 @@ class UserRepositoryTest {
 
 	@Test
 	void findById_shouldReturnTheUser_whenUserIsSaved() {
-		var saved = userRepository.save(new User("alice"));
+		var saved = userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 		entityManager.clear();
 
@@ -35,7 +37,7 @@ class UserRepositoryTest {
 
 	@Test
 	void existsByUserNameIgnoreCase_shouldIgnoreTheCase_whenNameIsSaved() {
-		userRepository.save(new User("alice"));
+		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 
 		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
@@ -44,18 +46,18 @@ class UserRepositoryTest {
 
 	@Test
 	void save_shouldThrow_whenNameIsTakenWithAnotherCase() {
-		userRepository.save(new User("alice"));
+		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 
 		assertThatThrownBy(() -> {
-			userRepository.save(new User("Alice"));
+			userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
 			entityManager.flush();
 		}).isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test
 	void save_shouldThrow_whenNameIsBlank() {
-		var user = new User("   ");
+		var user = new User("   ", LocalDate.of(2000, 1, 31), "FR");
 
 		assertThatThrownBy(() -> {
 			userRepository.save(user);

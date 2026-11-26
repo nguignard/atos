@@ -1,5 +1,7 @@
 package fr.nguignard.users.domain;
 
+import java.time.LocalDate;
+
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
@@ -15,7 +17,7 @@ class UserTest {
 
 	@Test
 	void validate_shouldReportNothing_whenNameHasMaxLength() {
-		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH));
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH), LocalDate.of(2000, 1, 31), "FR");
 
 		var violations = validator.validate(user);
 
@@ -26,7 +28,7 @@ class UserTest {
 	@NullAndEmptySource
 	@ValueSource(strings = {"   "})
 	void validate_shouldReportUserName_whenNameIsMissingOrBlank(String userName) {
-		var violations = validator.validate(new User(userName));
+		var violations = validator.validate(new User(userName, LocalDate.of(2000, 1, 31), "FR"));
 
 		assertThat(violations)
 				.extracting(violation -> violation.getPropertyPath().toString())
@@ -35,7 +37,7 @@ class UserTest {
 
 	@Test
 	void validate_shouldReportUserName_whenNameIsTooLong() {
-		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH + 1));
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH + 1), LocalDate.of(2000, 1, 31), "FR");
 
 		var violations = validator.validate(user);
 
