@@ -8,6 +8,10 @@
 		{
 			"key": "baseUrl",
 			"value": "http://localhost:8080"
+		},
+		{
+			"key": "userId",
+			"value": ""
 		}
 	],
 	"item": [
@@ -23,7 +27,8 @@
 							"    pm.response.to.have.status(201);",
 							"    pm.expect(pm.response.json().userName).to.eql('alice');",
 							"    pm.response.to.have.header('Location');",
-							"});"
+							"});",
+							"pm.collectionVariables.set('userId', pm.response.json().id);"
 						]
 					}
 				}
@@ -41,6 +46,48 @@
 					"raw": "{\"userName\": \"  alice  \"}"
 				},
 				"url": "{{baseUrl}}/api/users"
+			}
+		},
+		{
+			"name": "Read the registered user - 200",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200 with the user', () => {",
+							"    pm.response.to.have.status(200);",
+							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/api/users/{{userId}}"
+			}
+		},
+		{
+			"name": "Read an unknown user - 404",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('404 problem', () => {",
+							"    pm.response.to.have.status(404);",
+							"    pm.expect(pm.response.json().detail).to.eql('User not found');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/api/users/999999"
 			}
 		},
 		{
