@@ -17,6 +17,6 @@ class FindUserService implements FindUser {
 
 	@Override
 	public User find(long id) {
-		return userRepository.findById(id).orElseThrow();
+		return userRepository.findById(id).orElseThrow(UserNotFoundException::new);
 	}
 }

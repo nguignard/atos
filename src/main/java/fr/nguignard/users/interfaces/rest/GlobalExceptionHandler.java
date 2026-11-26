@@ -1,6 +1,7 @@
 package fr.nguignard.users.interfaces.rest;
 
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
+import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.interfaces.rest.model.FieldError;
 import jakarta.validation.ConstraintViolation;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +45,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(UserNameAlreadyTakenException.class)
 	ProblemDetail handleUserNameAlreadyTaken() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "User name is already taken");
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	ProblemDetail handleUserNotFound() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "User not found");
 	}
 
 	@ExceptionHandler(Exception.class)
