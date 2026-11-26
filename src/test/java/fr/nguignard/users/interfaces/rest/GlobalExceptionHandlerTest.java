@@ -1,12 +1,14 @@
 package fr.nguignard.users.interfaces.rest;
 
 import fr.nguignard.users.application.RegisterUser;
+import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
@@ -42,6 +44,21 @@ class GlobalExceptionHandlerTest {
 				.andExpect(problem(500, "Internal Server Error"))
 				.andExpect(content().string(not(containsString("boom"))))
 				.andExpect(content().string(not(containsString("IllegalStateException"))));
+	}
+
+	@Test
+	void registerUser_shouldReturn500_whenTheResponseBreaksTheContract() throws Exception {
+		var nameless = new User(null);
+		ReflectionTestUtils.setField(nameless, "id", 1L);
+		given(registerUser.register(any())).willReturn(nameless);
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice"}
+								"""))
+				.andExpect(problem(500, "Internal Server Error"))
+				.andExpect(jsonPath("$.detail").value("An unexpected error occurred"));
 	}
 
 	@Test
