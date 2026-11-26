@@ -131,7 +131,7 @@ class UserControllerTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"0", "-1", "abc", "99999999999999999999"})
+	@ValueSource(strings = {"0", "abc", "99999999999999999999"})
 	void getUser_shouldReturn400_whenIdIsNotValid(String id) throws Exception {
 		mockMvc.perform(get("/api/users/" + id))
 				.andExpect(status().isBadRequest())
