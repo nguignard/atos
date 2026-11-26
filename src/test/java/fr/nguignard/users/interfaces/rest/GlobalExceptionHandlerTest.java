@@ -1,5 +1,6 @@
 package fr.nguignard.users.interfaces.rest;
 
+import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,6 +33,9 @@ class GlobalExceptionHandlerTest {
 	@MockitoBean
 	private RegisterUser registerUser;
 
+	@MockitoBean
+	private FindUser findUser;
+
 	@Test
 	void registerUser_shouldReturn500WithoutInternalMessage_whenAnUnexpectedErrorOccurs() throws Exception {
 		given(registerUser.register(any())).willThrow(new IllegalStateException("boom"));
@@ -41,7 +45,7 @@ class GlobalExceptionHandlerTest {
 						.content("""
 								{"userName": "alice"}
 								"""))
-				.andExpect(problem(500, "Internal Server Error"))
+				.andExpectAll(problem(500, "Internal Server Error"))
 				.andExpect(content().string(not(containsString("boom"))))
 				.andExpect(content().string(not(containsString("IllegalStateException"))));
 	}
@@ -52,7 +56,7 @@ class GlobalExceptionHandlerTest {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(body))
-				.andExpect(problem(400, "Bad Request"));
+				.andExpectAll(problem(400, "Bad Request"));
 	}
 
 	@Test
@@ -60,22 +64,22 @@ class GlobalExceptionHandlerTest {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.TEXT_PLAIN)
 						.content("alice"))
-				.andExpect(problem(415, "Unsupported Media Type"));
+				.andExpectAll(problem(415, "Unsupported Media Type"));
 	}
 
 	@Test
 	void users_shouldReturn405_whenMethodIsNotAllowed() throws Exception {
 		mockMvc.perform(delete("/api/users"))
-				.andExpect(problem(405, "Method Not Allowed"));
+				.andExpectAll(problem(405, "Method Not Allowed"));
 	}
 
-	private static ResultMatcher problem(int httpStatus, String title) {
-		return ResultMatcher.matchAll(
+	private static ResultMatcher[] problem(int httpStatus, String title) {
+		return new ResultMatcher[] {
 				status().is(httpStatus),
 				content().contentType(MediaType.APPLICATION_PROBLEM_JSON),
 				jsonPath("$.type").value("about:blank"),
 				jsonPath("$.status").value(httpStatus),
 				jsonPath("$.title").value(title),
-				jsonPath("$.instance").value("/api/users"));
+				jsonPath("$.instance").value("/api/users")};
 	}
 }
