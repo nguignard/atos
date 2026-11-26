@@ -21,6 +21,8 @@ paths:
               $ref: '#/components/schemas/UserCreationRequest'
             example:
               userName: alice
+              birthdate: '2000-01-31'
+              country: FR
       responses:
         '201':
           description: The user is registered.
@@ -37,6 +39,8 @@ paths:
               example:
                 id: 1
                 userName: alice
+                birthdate: '2000-01-31'
+                country: FR
         '400':
           description: The request is not valid.
           content:
@@ -99,6 +103,8 @@ paths:
               example:
                 id: 1
                 userName: alice
+                birthdate: '2000-01-31'
+                country: FR
         '404':
           description: No user has this id.
           content:
@@ -125,6 +131,13 @@ components:
           # No minLength: the pattern already needs one non-space character, and a second rule would give a second error.
           pattern: '.*\S.*'
           example: alice
+        birthdate:
+          type: string
+          format: date
+          example: '2000-01-31'
+        country:
+          type: string
+          example: FR
 
     UserResponse:
       type: object
@@ -137,6 +150,13 @@ components:
         userName:
           type: string
           example: alice
+        birthdate:
+          type: string
+          format: date
+          example: '2000-01-31'
+        country:
+          type: string
+          example: FR
 
     ProblemDetail:
       type: object
