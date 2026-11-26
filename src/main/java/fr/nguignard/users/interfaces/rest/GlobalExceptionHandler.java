@@ -2,6 +2,7 @@ package fr.nguignard.users.interfaces.rest;
 
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.interfaces.rest.model.FieldError;
+import jakarta.validation.ConstraintViolation;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,10 +21,24 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(
 			MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		var errors = exception.getBindingResult().getFieldErrors().stream()
-				.map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
+				.map(error -> new FieldError(error.getField(), messageOf(error)))
 				.toList();
 		exception.getBody().setProperty("errors", errors);
 		return super.handleMethodArgumentNotValid(exception, headers, status, request);
+	}
+
+	private static String messageOf(org.springframework.validation.FieldError error) {
+		return switch (error.getCode()) {
+			case "NotNull" -> "is required";
+			// The only pattern in the contract is the not-blank rule. A new pattern needs its own message.
+			case "Pattern" -> "must not be blank";
+			case "Size" -> "must be at most " + maxOf(error) + " characters";
+			case null, default -> error.getDefaultMessage();
+		};
+	}
+
+	private static Object maxOf(org.springframework.validation.FieldError error) {
+		return error.unwrap(ConstraintViolation.class).getConstraintDescriptor().getAttributes().get("max");
 	}
 
 	@ExceptionHandler(UserNameAlreadyTakenException.class)

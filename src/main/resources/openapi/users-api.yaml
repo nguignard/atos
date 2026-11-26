@@ -85,7 +85,6 @@ components:
       properties:
         userName:
           type: string
-          minLength: 1
           maxLength: 50
           pattern: '.*\S.*'
           example: alice
