@@ -66,6 +66,7 @@ Example of a 400:
 
 Import `postman/users-api.postman_collection.json` in Postman.
 Start the app, then run the collection (restart the app before you run it again).
+With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
 
 ## More
 
