@@ -6,6 +6,7 @@ import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
+import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -55,7 +57,7 @@ class UserControllerTest {
 				.andExpect(header().string("Location", "/api/users/1"))
 				.andExpect(content().json("""
 						{"id": 1, "userName": "alice"}
-						""", true));
+						""", JsonCompareMode.STRICT));
 	}
 
 	@Test
@@ -111,7 +113,20 @@ class UserControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"id": 1, "userName": "alice"}
-						""", true));
+						""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void getUser_shouldReturn404_whenUserDoesNotExist() throws Exception {
+		given(findUser.find(99L)).willThrow(new UserNotFoundException());
+
+		mockMvc.perform(get("/api/users/99"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.title").value("Not Found"))
+				.andExpect(jsonPath("$.detail").value("User not found"))
+				.andExpect(jsonPath("$.instance").value("/api/users/99"));
 	}
 
 	private static User user(long id, String userName) {

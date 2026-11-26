@@ -104,7 +104,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
-
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: User not found
+                instance: /api/users/99
 
 components:
   schemas:

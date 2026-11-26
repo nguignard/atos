@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,18 +23,21 @@ class FindUserServiceTest {
 	@InjectMocks
 	private FindUserService findUserService;
 
-
-
 	@Test
 	void find_shouldReturnTheUser_whenUserExists() {
 		var alice = new User("alice");
-
-
 		given(userRepository.findById(1L)).willReturn(Optional.of(alice));
 
 		var result = findUserService.find(1L);
 
-
 		assertThat(result).isSameAs(alice);
+	}
+
+	@Test
+	void find_shouldThrowUserNotFound_whenUserDoesNotExist() {
+		given(userRepository.findById(99L)).willReturn(Optional.empty());
+
+		assertThatThrownBy(() -> findUserService.find(99L))
+				.isInstanceOf(UserNotFoundException.class);
 	}
 }
