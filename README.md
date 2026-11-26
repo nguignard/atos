@@ -2,111 +2,72 @@
 
 [![CI](https://github.com/nguignard/atos/actions/workflows/ci.yml/badge.svg)](https://github.com/nguignard/atos/actions/workflows/ci.yml)
 
-This project is an API for user registration.
-It uses Java 21, Spring Boot 3.5 and Maven.
-
-The project has no business code for now.
-It builds and it starts.
-It has an embedded database, but no table yet.
-
-## What you need
-
-You need JDK 21.
-
-You do not need Maven.
-The Maven wrapper (`mvnw`) downloads Maven the first time.
+A Spring Boot API to register users.
+Java 21, Spring Boot 3.5, Maven.
 
 ## Build
 
-On Linux, macOS or Git Bash:
+You need JDK 21. The Maven wrapper downloads Maven.
 
 ```sh
 ./mvnw verify
 ```
 
-On Windows (PowerShell or cmd):
-
-```powershell
-.\mvnw.cmd verify
-```
-
-This command compiles the code and runs the tests.
-It creates the file `target/users-api-0.0.1-SNAPSHOT.jar`.
+On Windows, use `.\mvnw.cmd verify`.
+This command runs the tests and builds `target/users-api-0.0.1-SNAPSHOT.jar`.
 
 ## Run
-
-You can start the app from the code:
-
-```sh
-./mvnw spring-boot:run
-```
-
-You can also start the jar:
 
 ```sh
 java -jar target/users-api-0.0.1-SNAPSHOT.jar
 ```
 
 The app uses port 8080.
-You can choose another port:
+The database is H2, in memory: there is nothing to install, and the data is lost when the app stops.
+
+## Use the API
+
+The contract is `src/main/resources/openapi/users-api.yaml`.
+
+### Register a user
 
 ```sh
-java -jar target/users-api-0.0.1-SNAPSHOT.jar --server.port=9090
+curl -i -X POST http://localhost:8080/api/users \
+  -H "Content-Type: application/json" \
+  -d '{"userName": "alice"}'
 ```
 
-## Health check
-
-This command checks that the app is running:
-
-```sh
-curl http://localhost:8080/actuator/health
-```
-
-The app answers:
+Answer `201 Created`, with the header `Location: /api/users/1`:
 
 ```json
-{"status":"UP"}
+{"id":1,"userName":"alice"}
 ```
 
-## Database
+The user name is required, with 50 characters at most.
+The app removes the spaces around it.
+It is unique, and the case does not count: `alice` and `Alice` are the same name.
 
-The app uses an H2 database in memory.
-You do not need to install a database.
-The data is lost when the app stops.
+### Errors
 
-Liquibase creates the schema when the app starts.
-The changelog is in `src/main/resources/db/changelog/`.
+Errors use the Problem Details format (RFC 9457).
 
-## Dev profile
-
-The `dev` profile turns on the H2 console.
-The console is a web page to look at the database.
-
-Start the app with the `dev` profile:
-
-```sh
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
-```
-
-Then open http://localhost:8080/h2-console and use these values:
-
-| Field | Value |
+| Status | When |
 |---|---|
-| JDBC URL | `jdbc:h2:mem:users` |
-| User Name | `sa` |
-| Password | (empty) |
+| 400 | The input is not valid. The field `errors` says which field is wrong. |
+| 409 | The user name is already taken. |
 
-Without the `dev` profile, the console is off.
+Example of a 400:
 
-## CI and coverage
+```json
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/users","errors":[{"field":"userName","message":"must not be blank"}]}
+```
 
-GitHub Actions builds and tests the project.
-It runs on each push and each pull request to `dev` and `main`.
+## Postman
 
-JaCoCo measures the test coverage.
-After `./mvnw verify`, open `target/site/jacoco/index.html`.
-On GitHub, each run has a `jacoco-report` artifact.
+Import `postman/users-api.postman_collection.json` in Postman.
+Start the app, then run the collection (restart the app before you run it again).
+With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
 
 ## More
 
-The file [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains the technical choices.
+[TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains the technical choices.

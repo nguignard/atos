@@ -1,0 +1,46 @@
+package fr.nguignard.users.domain;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class UserTest {
+
+	private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+	@Test
+	void validate_shouldReportNothing_whenNameHasMaxLength() {
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH));
+
+		var violations = validator.validate(user);
+
+		assertThat(violations).isEmpty();
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = {"   "})
+	void validate_shouldReportUserName_whenNameIsMissingOrBlank(String userName) {
+		var violations = validator.validate(new User(userName));
+
+		assertThat(violations)
+				.extracting(violation -> violation.getPropertyPath().toString())
+				.containsExactly("userName");
+	}
+
+	@Test
+	void validate_shouldReportUserName_whenNameIsTooLong() {
+		var user = new User("a".repeat(User.MAX_USER_NAME_LENGTH + 1));
+
+		var violations = validator.validate(user);
+
+		assertThat(violations)
+				.extracting(violation -> violation.getPropertyPath().toString())
+				.containsExactly("userName");
+	}
+}

@@ -1,0 +1,33 @@
+package fr.nguignard.users.application;
+
+import fr.nguignard.users.domain.User;
+import fr.nguignard.users.domain.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+class RegisterUserService implements RegisterUser {
+
+	private final UserRepository userRepository;
+
+	RegisterUserService(UserRepository userRepository) {
+		this.userRepository = userRepository;
+	}
+
+	@Override
+	public User register(RegisterUserCommand command) {
+		var userName = command.userName().strip();
+		if (userRepository.existsByUserNameIgnoreCase(userName)) {
+			throw new UserNameAlreadyTakenException();
+		}
+		try {
+
+
+			return userRepository.save(new User(userName));
+		} catch (DataIntegrityViolationException exception) {
+			throw new UserNameAlreadyTakenException();
+		}
+	}
+}

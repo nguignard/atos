@@ -1,0 +1,109 @@
+{
+	"info": {
+		"name": "users-api",
+		"description": "Run the requests in order, on a fresh start of the app.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080"
+		}
+	],
+	"item": [
+		{
+			"name": "Register a user - 201",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('201 with the trimmed name', () => {",
+							"    pm.response.to.have.status(201);",
+							"    pm.expect(pm.response.json().userName).to.eql('alice');",
+							"    pm.response.to.have.header('Location');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"  alice  \"}"
+				},
+				"url": "{{baseUrl}}/api/users"
+			}
+		},
+		{
+			"name": "Register the same name with another case - 409",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('409 problem', () => {",
+							"    pm.response.to.have.status(409);",
+							"    pm.expect(pm.response.json().detail).to.eql('User name is already taken');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"Alice\"}"
+				},
+				"url": "{{baseUrl}}/api/users"
+			}
+		},
+		{
+			"name": "Register a blank name - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'userName', message: 'must not be blank'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"   \"}"
+				},
+				"url": "{{baseUrl}}/api/users"
+			}
+		}
+	]
+}

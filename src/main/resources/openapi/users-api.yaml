@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Users API
+  description: Register users and display their details.
+  version: 1.0.0
+servers:
+  - url: /
+tags:
+  - name: Users
+paths:
+  /api/users:
+    post:
+      tags: [Users]
+      summary: Register a user
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreationRequest'
+            example:
+              userName: alice
+      responses:
+        '201':
+          description: The user is registered.
+          headers:
+            Location:
+              description: URL of the new user.
+              schema:
+                type: string
+                example: /api/users/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                id: 1
+                userName: alice
+        '400':
+          description: The request is not valid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Invalid request content.
+                instance: /api/users
+                errors:
+                  - field: userName
+                    message: size must be between 1 and 50
+        '409':
+          description: The user name is already taken.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: User name is already taken
+                instance: /api/users
+        '415':
+          description: The content type is not JSON.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '500':
+          description: Unexpected error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+components:
+  schemas:
+    UserCreationRequest:
+      type: object
+      required: [userName]
+      properties:
+        userName:
+          type: string
+          description: Must contain at least one non-space character.
+          maxLength: 50
+          # No minLength: the pattern already needs one non-space character, and a second rule would give a second error.
+          pattern: '.*\S.*'
+          example: alice
+
+    UserResponse:
+      type: object
+      required: [id, userName]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        userName:
+          type: string
+          example: alice
+
+    ProblemDetail:
+      type: object
+      required: [type, title, status, instance]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: Invalid request content.
+        instance:
+          type: string
+          example: /api/users
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: userName
+        message:
+          type: string
+          example: size must be between 1 and 50

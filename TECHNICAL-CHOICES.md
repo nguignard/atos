@@ -15,3 +15,9 @@ We add a row when we make a decision.
 | H2 console only in the `dev` profile | Console always on | The console gives full access to the database. Only developers need it. |
 | GitHub Actions for the CI | GitLab CI | The code is on GitHub. The CI runs next to the code, with no extra account. |
 | JaCoCo, report only | A coverage limit that blocks the build | The project has little code for now. A limit makes sense later. The report shows the real numbers. |
+| MapStruct for the mapping | Mapping written by hand | MapStruct writes the mapping code at compile time. The build fails when a field is not mapped. The mapping stays in one place. 
+| Contract first: the OpenAPI file is the source | Code first (the contract comes from the code) | The contract is written before the code. OpenAPI Generator makes the interface and the models from it. The code cannot drift from the contract. |
+| Errors in the Problem Details format (RFC 9457) | A home-made error format | It is a standard. Spring supports it. Our handler extends `ResponseEntityExceptionHandler`, so Spring already handles 400, 405 and 415. |
+| A lower-case copy of the name (`user_name_key`) with a unique constraint | A unique index on `LOWER(user_name)` | H2 and Liquibase do not give a simple index on `LOWER(...)`. The copy works on every database. The database refuses a duplicate even when two requests come at the same time. |
+| Bean Validation annotations on the entity | Checks in the constructor | It is the usual way with JPA. Hibernate checks the entity before it writes it. |
+| Error messages in English, with a fixed locale | Messages in the language of the machine | The answer is the same on every machine. |
