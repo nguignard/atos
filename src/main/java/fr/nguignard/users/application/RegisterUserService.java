@@ -1,5 +1,7 @@
 package fr.nguignard.users.application;
 
+import java.time.Clock;
+
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,8 +14,11 @@ class RegisterUserService implements RegisterUser {
 
 	private final UserRepository userRepository;
 
-	RegisterUserService(UserRepository userRepository) {
+	private final Clock clock;
+
+	RegisterUserService(UserRepository userRepository, Clock clock) {
 		this.userRepository = userRepository;
+		this.clock = clock;
 	}
 
 	@Override

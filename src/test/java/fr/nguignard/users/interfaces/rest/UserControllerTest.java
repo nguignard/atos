@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
+import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.User;
@@ -110,6 +111,23 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.status").value(409))
 				.andExpect(jsonPath("$.title").value("Conflict"))
 				.andExpect(jsonPath("$.detail").value("User name is already taken"))
+				.andExpect(jsonPath("$.instance").value("/api/users"));
+	}
+
+	@Test
+	void registerUser_shouldReturn422_whenUserIsMinor() throws Exception {
+		given(registerUser.register(any())).willThrow(new UserIsMinorException());
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice", "birthdate": "2010-01-31", "country": "FR"}
+								"""))
+				.andExpect(status().isUnprocessableEntity())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
+				.andExpect(jsonPath("$.detail").value("User must be an adult"))
 				.andExpect(jsonPath("$.instance").value("/api/users"));
 	}
 
