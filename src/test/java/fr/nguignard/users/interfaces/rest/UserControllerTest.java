@@ -2,6 +2,7 @@ package fr.nguignard.users.interfaces.rest;
 
 import java.util.stream.Stream;
 
+import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -37,11 +39,12 @@ class UserControllerTest {
 	@MockitoBean
 	private RegisterUser registerUser;
 
+	@MockitoBean
+	private FindUser findUser;
+
 	@Test
 	void registerUser_shouldReturn201WithLocationAndBody_whenUserNameIsValid() throws Exception {
-		var alice = new User("alice");
-		ReflectionTestUtils.setField(alice, "id", 1L);
-		given(registerUser.register(new RegisterUserCommand("alice"))).willReturn(alice);
+		given(registerUser.register(new RegisterUserCommand("alice"))).willReturn(user(1L, "alice"));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -58,9 +61,7 @@ class UserControllerTest {
 	@Test
 	void registerUser_shouldReturn201_whenUserNameHasMaxLength() throws Exception {
 		var maxLengthName = "a".repeat(User.MAX_USER_NAME_LENGTH);
-		var user = new User(maxLengthName);
-		ReflectionTestUtils.setField(user, "id", 1L);
-		given(registerUser.register(new RegisterUserCommand(maxLengthName))).willReturn(user);
+		given(registerUser.register(new RegisterUserCommand(maxLengthName))).willReturn(user(1L, maxLengthName));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -100,6 +101,23 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.title").value("Conflict"))
 				.andExpect(jsonPath("$.detail").value("User name is already taken"))
 				.andExpect(jsonPath("$.instance").value("/api/users"));
+	}
+
+	@Test
+	void getUser_shouldReturn200WithTheUser_whenUserExists() throws Exception {
+		given(findUser.find(1L)).willReturn(user(1L, "alice"));
+
+		mockMvc.perform(get("/api/users/1"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"id": 1, "userName": "alice"}
+						""", true));
+	}
+
+	private static User user(long id, String userName) {
+		var user = new User(userName);
+		ReflectionTestUtils.setField(user, "id", id);
+		return user;
 	}
 
 	private static Stream<Arguments> invalidBodies() {
