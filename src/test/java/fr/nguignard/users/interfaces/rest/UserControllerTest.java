@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -127,6 +128,17 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.title").value("Not Found"))
 				.andExpect(jsonPath("$.detail").value("User not found"))
 				.andExpect(jsonPath("$.instance").value("/api/users/99"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"0", "-1", "abc", "99999999999999999999"})
+	void getUser_shouldReturn400_whenIdIsNotValid(String id) throws Exception {
+		mockMvc.perform(get("/api/users/" + id))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(400));
+
+		then(findUser).shouldHaveNoInteractions();
 	}
 
 	private static User user(long id, String userName) {
