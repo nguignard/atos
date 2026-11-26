@@ -50,7 +50,7 @@ The contract is `src/main/resources/openapi/users-api.yaml`.
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
 
-<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice"}'`</sub>
+<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}'`</sub>
 
 ## More
 

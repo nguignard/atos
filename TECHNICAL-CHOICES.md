@@ -24,6 +24,8 @@ We add a row when we make a decision.
 <tr><td valign="top">Errors in the Problem Details format (RFC 9457)</td><td valign="top">A home-made error format</td><td valign="top">It is a standard, and Spring supports it.</td></tr>
 <tr><td valign="top">No check of the responses at run time</td><td valign="top">A library that checks each response</td><td valign="top">The response class is generated, and the tests check the bodies.</td></tr>
 <tr><td valign="top">Error messages in English, with a fixed locale</td><td valign="top">The language of the machine</td><td valign="top">The answer is the same on every machine.</td></tr>
+<tr><td valign="top">A birthdate in the future gives 400 (<code>@Past</code> in the contract)</td><td valign="top">A check in the service, with the clock of Paris</td><td valign="top">It is a wrong input, like a bad format. <code>@Past</code> uses the clock of the machine: it only matters around midnight, and a rugbyman is refused anyway.</td></tr>
+<tr><td valign="top">The country is checked against the real ISO list (<code>@CountryCode</code>)</td><td valign="top">A pattern with two letters</td><td valign="top">A pattern accepts <code>XX</code>. Java already has the list (<code>Locale.getISOCountries()</code>).</td></tr>
 </table>
 
 ## Code

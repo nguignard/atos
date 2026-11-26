@@ -65,10 +65,10 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"userName\": \"  alice  \"}"
+					"raw": "{\"userName\": \"  alice  \", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "Registers a user. The user name is required, 50 characters at most. The app removes the spaces around it. Answer: 201 with the header Location: /api/users/{id}. This request saves the id in the variable userId."
+				"description": "Registers a user. The user name is required, 50 characters at most. The app removes the spaces around it. The birthdate (yyyy-MM-dd, in the past) and the country (ISO code, like FR) are required too. Answer: 201 with the header Location: /api/users/{id}. This request saves the id in the variable userId."
 			}
 		},
 		{
@@ -81,7 +81,7 @@
 						"exec": [
 							"pm.test('200 with the user', () => {",
 							"    pm.response.to.have.status(200);",
-							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice'});",
+							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice', birthdate: '2000-01-31', country: 'FR'});",
 							"});"
 						]
 					}
@@ -141,7 +141,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"userName\": \"Alice\"}"
+					"raw": "{\"userName\": \"Alice\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
 				"description": "The user name is unique, and the case does not count: alice and Alice are the same name."
@@ -173,7 +173,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"userName\": \"   \"}"
+					"raw": "{\"userName\": \"   \", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
 				"description": "A name with only spaces is not valid. The field errors says which field is wrong and why."
