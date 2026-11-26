@@ -17,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class RegisterUserEndToEndTest {
+class UsersEndToEndTest {
 
 	@Autowired
 	private TestRestTemplate restTemplate;
@@ -70,6 +70,18 @@ class RegisterUserEndToEndTest {
 		assertThat((String) JsonPath.read(response.getBody(), "$.errors[0].field")).isEqualTo("userName");
 		assertThat((String) JsonPath.read(response.getBody(), "$.errors[0].message")).isEqualTo("must not be blank");
 		assertThat(userRepository.count()).isZero();
+	}
+
+	@Test
+	void getUser_shouldReturnTheRegisteredUser_whenCalledOnTheLocation() {
+		var location = register("""
+				{"userName": "  alice  "}
+				""").getHeaders().getLocation();
+
+		var response = restTemplate.getForEntity(location, String.class);
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat((String) JsonPath.read(response.getBody(), "$.userName")).isEqualTo("alice");
 	}
 
 	private ResponseEntity<String> register(String json) {
