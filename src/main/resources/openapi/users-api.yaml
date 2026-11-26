@@ -51,7 +51,7 @@ paths:
                 instance: /api/users
                 errors:
                   - field: userName
-                    message: size must be between 1 and 50
+                    message: must not be blank
         '409':
           description: The user name is already taken.
           content:
@@ -76,6 +76,19 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/users/{id}:
+    get:
+      tags: [Users]
+      summary: Display the details of a user
+      operationId: getUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+
 
 components:
   schemas:
