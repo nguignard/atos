@@ -23,4 +23,12 @@ class DemoUsersDevProfileTest {
 
 		assertThat(users).extracting(User::getUserName).containsExactlyInAnyOrder("alice", "bob");
 	}
+
+	@Test
+	void findAll_shouldGiveTheDemoUsersABirthdateAndFrance_whenProfileIsDev() {
+		var users = userRepository.findAll();
+
+		assertThat(users).extracting(User::getBirthdate).doesNotContainNull();
+		assertThat(users).extracting(User::getCountry).containsOnly("FR");
+	}
 }

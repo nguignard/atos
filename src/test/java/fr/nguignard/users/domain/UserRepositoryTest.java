@@ -4,10 +4,13 @@ import java.time.LocalDate;
 
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,6 +23,9 @@ class UserRepositoryTest {
 
 	@Autowired
 	private TestEntityManager entityManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	@Test
 	void findById_shouldReturnTheUser_whenUserIsSaved() {
@@ -53,6 +59,15 @@ class UserRepositoryTest {
 			userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
 			entityManager.flush();
 		}).isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"INSERT INTO users (user_name, user_name_key, country) VALUES ('alice', 'alice', 'FR')",
+			"INSERT INTO users (user_name, user_name_key, birthdate) VALUES ('alice', 'alice', DATE '2000-01-31')"})
+	void insert_shouldBeRefusedByTheDatabase_whenBirthdateOrCountryIsMissing(String insert) {
+		assertThatThrownBy(() -> jdbcTemplate.update(insert))
+				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	@Test
