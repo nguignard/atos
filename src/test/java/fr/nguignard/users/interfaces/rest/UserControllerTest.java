@@ -8,6 +8,7 @@ import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -56,14 +57,16 @@ class UserControllerTest {
 
 	@ParameterizedTest
 	@MethodSource("invalidBodies")
-	void registerUser_shouldReturn400WithTheFieldInError_whenUserNameIsInvalid(String body) throws Exception {
+	void registerUser_shouldReturn400WithTheFieldAndAClearMessage_whenUserNameIsInvalid(String body, String message) throws Exception {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(body))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.errors[0].field").value("userName"));
+				.andExpect(jsonPath("$.errors.length()").value(1))
+				.andExpect(jsonPath("$.errors[0].field").value("userName"))
+				.andExpect(jsonPath("$.errors[0].message").value(message));
 
 		then(registerUser).shouldHaveNoInteractions();
 	}
@@ -85,15 +88,16 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.instance").value("/api/users"));
 	}
 
-	private static Stream<String> invalidBodies() {
+	private static Stream<Arguments> invalidBodies() {
 		var maxLength = User.MAX_USER_NAME_LENGTH;
+		var tooLong = "must be at most " + maxLength + " characters";
 		return Stream.of(
-				"{}",
-				"""
-						{"userName": ""}""",
-				"""
-						{"userName": "   "}""",
-				"{\"userName\": \"" + "a".repeat(maxLength + 1) + "\"}",
-				"{\"userName\": \" " + "a".repeat(maxLength) + " \"}");
+				Arguments.of("{}", "is required"),
+				Arguments.of("""
+						{"userName": ""}""", "must not be blank"),
+				Arguments.of("""
+						{"userName": "   "}""", "must not be blank"),
+				Arguments.of("{\"userName\": \"" + "a".repeat(maxLength + 1) + "\"}", tooLong),
+				Arguments.of("{\"userName\": \" " + "a".repeat(maxLength) + " \"}", tooLong));
 	}
 }

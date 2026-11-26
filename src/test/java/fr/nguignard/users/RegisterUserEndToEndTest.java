@@ -68,6 +68,7 @@ class RegisterUserEndToEndTest {
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 		assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
 		assertThat((String) JsonPath.read(response.getBody(), "$.errors[0].field")).isEqualTo("userName");
+		assertThat((String) JsonPath.read(response.getBody(), "$.errors[0].message")).isEqualTo("must not be blank");
 		assertThat(userRepository.count()).isZero();
 	}
 
