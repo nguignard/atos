@@ -55,6 +55,20 @@ class UserControllerTest {
 						""", true));
 	}
 
+	@Test
+	void registerUser_shouldReturn201_whenUserNameHasMaxLength() throws Exception {
+		var maxLengthName = "a".repeat(User.MAX_USER_NAME_LENGTH);
+		var user = new User(maxLengthName);
+		ReflectionTestUtils.setField(user, "id", 1L);
+		given(registerUser.register(new RegisterUserCommand(maxLengthName))).willReturn(user);
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"userName\": \"" + maxLengthName + "\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.userName").value(maxLengthName));
+	}
+
 	@ParameterizedTest
 	@MethodSource("invalidBodies")
 	void registerUser_shouldReturn400WithTheFieldAndAClearMessage_whenUserNameIsInvalid(String body, String message) throws Exception {

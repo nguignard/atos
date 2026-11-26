@@ -2,6 +2,8 @@ package fr.nguignard.users.interfaces.rest;
 
 import fr.nguignard.users.application.RegisterUser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -44,11 +46,12 @@ class GlobalExceptionHandlerTest {
 				.andExpect(content().string(not(containsString("IllegalStateException"))));
 	}
 
-	@Test
-	void registerUser_shouldReturn400_whenJsonIsMalformed() throws Exception {
+	@ParameterizedTest
+	@ValueSource(strings = {"{", ""})
+	void registerUser_shouldReturn400_whenBodyIsMalformedOrEmpty(String body) throws Exception {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{"))
+						.content(body))
 				.andExpect(problem(400, "Bad Request"));
 	}
 
