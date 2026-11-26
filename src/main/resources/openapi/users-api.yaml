@@ -85,7 +85,9 @@ components:
       properties:
         userName:
           type: string
+          description: Must contain at least one non-space character.
           maxLength: 50
+          # No minLength: the pattern already needs one non-space character, and a second rule would give a second error.
           pattern: '.*\S.*'
           example: alice
 
