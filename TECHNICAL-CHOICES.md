@@ -35,6 +35,8 @@ We add a row when we make a decision.
 <tr><td valign="top">Java 21</td><td valign="top">Java 17</td><td valign="top">The latest LTS version. Spring Boot 3.5 supports it.</td></tr>
 <tr><td valign="top">Spring Boot 3.5.16, set by hand</td><td valign="top">Spring Boot 4.2.0</td><td valign="top">The project stays on 3.5.x, with the 3.5.x starter names.</td></tr>
 <tr><td valign="top">MapStruct for the mapping</td><td valign="top">Mapping written by hand</td><td valign="top">The build fails when a field is not mapped.</td></tr>
+<tr><td valign="top">A <code>Clock</code> bean, in the zone of Paris, given to the service</td><td valign="top"><code>LocalDate.now()</code> in the service</td><td valign="top">The age depends on the date in France, not on the machine. A test can fix the date.</td></tr>
+<tr><td valign="top">A minor gives 422, checked in the service</td><td valign="top">400, with a check in the contract</td><td valign="top">The input is well formed. A business rule refuses it. The rule needs the clock.</td></tr>
 <tr><td valign="top">Bean Validation annotations on the entity</td><td valign="top">Checks in the constructor</td><td valign="top">The usual way with JPA. Hibernate checks before it writes.</td></tr>
 </table>
 
