@@ -69,17 +69,28 @@ paths:
                 detail: User name is already taken
                 instance: /api/users
         '422':
-          description: The user is under 18 on the date of Paris.
+          description: The user is under 18 on the date of Paris, or does not live in France.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
-              example:
-                type: about:blank
-                title: Unprocessable Entity
-                status: 422
-                detail: User must be an adult
-                instance: /api/users
+              examples:
+                minor:
+                  summary: The user is under 18.
+                  value:
+                    type: about:blank
+                    title: Unprocessable Entity
+                    status: 422
+                    detail: User must be an adult
+                    instance: /api/users
+                notInFrance:
+                  summary: The country of residence is not France.
+                  value:
+                    type: about:blank
+                    title: Unprocessable Entity
+                    status: 422
+                    detail: User must live in France
+                    instance: /api/users
         '415':
           description: The content type is not JSON.
           content:

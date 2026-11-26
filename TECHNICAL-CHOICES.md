@@ -37,6 +37,8 @@ We add a row when we make a decision.
 <tr><td valign="top">MapStruct for the mapping</td><td valign="top">Mapping written by hand</td><td valign="top">The build fails when a field is not mapped.</td></tr>
 <tr><td valign="top">A <code>Clock</code> bean, in the zone of Paris, given to the service</td><td valign="top"><code>LocalDate.now()</code> in the service</td><td valign="top">The age depends on the date in France, not on the machine. A test can fix the date.</td></tr>
 <tr><td valign="top">A minor gives 422, checked in the service</td><td valign="top">400, with a check in the contract</td><td valign="top">The input is well formed. A business rule refuses it. The rule needs the clock.</td></tr>
+<tr><td valign="top">A French resident is a user whose country of residence is France (<code>FR</code>)</td><td valign="top">The nationality</td><td valign="top">The spec says "French residents". It asks for a country of residence, not a nationality.</td></tr>
+<tr><td valign="top">The country is saved in upper case: <code>fr</code> becomes <code>FR</code></td><td valign="top">Refuse <code>fr</code> with 400</td><td valign="top">The code is clear. The app stores one form only.</td></tr>
 <tr><td valign="top">Bean Validation annotations on the entity</td><td valign="top">Checks in the constructor</td><td valign="top">The usual way with JPA. Hibernate checks before it writes.</td></tr>
 </table>
 

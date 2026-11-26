@@ -2,6 +2,7 @@ package fr.nguignard.users.application;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Locale;
 
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 class RegisterUserService implements RegisterUser {
 
 	static final int ADULT_AGE = 18;
+
+	static final String FRANCE = "FR";
 
 	private final UserRepository userRepository;
 
@@ -29,12 +32,16 @@ class RegisterUserService implements RegisterUser {
 		if (isMinor(command.birthdate())) {
 			throw new UserIsMinorException();
 		}
+		var country = command.country().toUpperCase(Locale.ROOT);
+		if (!FRANCE.equals(country)) {
+			throw new UserDoesNotLiveInFranceException();
+		}
 		var userName = command.userName().strip();
 		if (userRepository.existsByUserNameIgnoreCase(userName)) {
 			throw new UserNameAlreadyTakenException();
 		}
 		try {
-			return userRepository.save(new User(userName, command.birthdate(), command.country()));
+			return userRepository.save(new User(userName, command.birthdate(), country));
 		} catch (DataIntegrityViolationException exception) {
 			throw new UserNameAlreadyTakenException();
 		}

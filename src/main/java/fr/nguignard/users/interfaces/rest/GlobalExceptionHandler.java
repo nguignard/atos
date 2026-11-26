@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 
+import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
@@ -96,6 +97,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(UserIsMinorException.class)
 	ProblemDetail handleUserIsMinor() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "User must be an adult");
+	}
+
+	@ExceptionHandler(UserDoesNotLiveInFranceException.class)
+	ProblemDetail handleUserDoesNotLiveInFrance() {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "User must live in France");
 	}
 
 	@ExceptionHandler(UserNotFoundException.class)
