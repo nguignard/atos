@@ -1,5 +1,6 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.time.LocalDate;
 import java.util.stream.Stream;
 
 import fr.nguignard.users.application.FindUser;
@@ -47,7 +48,7 @@ class UserControllerTest {
 
 	@Test
 	void registerUser_shouldReturn201WithLocationAndBody_whenUserNameIsValid() throws Exception {
-		given(registerUser.register(new RegisterUserCommand("alice"))).willReturn(user(1L, "alice"));
+		given(registerUser.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"))).willReturn(user(1L, "alice"));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +65,7 @@ class UserControllerTest {
 	@Test
 	void registerUser_shouldReturn201_whenUserNameHasMaxLength() throws Exception {
 		var maxLengthName = "a".repeat(User.MAX_USER_NAME_LENGTH);
-		given(registerUser.register(new RegisterUserCommand(maxLengthName))).willReturn(user(1L, maxLengthName));
+		given(registerUser.register(new RegisterUserCommand(maxLengthName, null, null))).willReturn(user(1L, maxLengthName));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -142,7 +143,7 @@ class UserControllerTest {
 	}
 
 	private static User user(long id, String userName) {
-		var user = new User(userName);
+		var user = new User(userName, LocalDate.of(2000, 1, 31), "FR");
 		ReflectionTestUtils.setField(user, "id", id);
 		return user;
 	}

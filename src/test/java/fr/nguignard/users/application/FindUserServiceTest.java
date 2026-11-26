@@ -1,5 +1,6 @@
 package fr.nguignard.users.application;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import fr.nguignard.users.domain.User;
@@ -25,7 +26,7 @@ class FindUserServiceTest {
 
 	@Test
 	void find_shouldReturnTheUser_whenUserExists() {
-		var alice = new User("alice");
+		var alice = new User("alice", LocalDate.of(2000, 1, 31), "FR");
 		given(userRepository.findById(1L)).willReturn(Optional.of(alice));
 
 		var result = findUserService.find(1L);

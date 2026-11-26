@@ -5,7 +5,6 @@ import fr.nguignard.users.domain.User;
 import fr.nguignard.users.interfaces.rest.model.UserCreationRequest;
 import fr.nguignard.users.interfaces.rest.model.UserResponse;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
 
@@ -15,7 +14,5 @@ interface UserRestMapper {
 
 	RegisterUserCommand toCommand(UserCreationRequest request);
 
-	@Mapping(target = "birthdate", ignore = true)
-	@Mapping(target = "country", ignore = true)
 	UserResponse toResponse(User user);
 }

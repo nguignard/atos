@@ -1,5 +1,7 @@
 package fr.nguignard.users.application;
 
+import java.time.LocalDate;
+
 import fr.nguignard.users.domain.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +31,7 @@ class RegisterUserServiceTest {
 	void register_shouldSaveTheUserAndReturnIt_whenUserNameIsFree() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		var result = registerUserService.register(new RegisterUserCommand("alice"));
+		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
 
 		assertThat(result.getUserName()).isEqualTo("alice");
 	}
@@ -38,7 +40,7 @@ class RegisterUserServiceTest {
 	void register_shouldTrimTheUserName_whenItHasSpacesAround() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		var result = registerUserService.register(new RegisterUserCommand("  alice  "));
+		var result = registerUserService.register(new RegisterUserCommand("  alice  ", LocalDate.of(2000, 1, 31), "FR"));
 
 		assertThat(result.getUserName()).isEqualTo("alice");
 	}
@@ -47,7 +49,7 @@ class RegisterUserServiceTest {
 	void register_shouldThrowUserNameAlreadyTaken_whenUserNameExists() {
 		given(userRepository.existsByUserNameIgnoreCase("Alice")).willReturn(true);
 
-		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("Alice")))
+		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR")))
 				.isInstanceOf(UserNameAlreadyTakenException.class);
 		then(userRepository).should(never()).save(any());
 	}
@@ -56,7 +58,7 @@ class RegisterUserServiceTest {
 	void register_shouldThrowUserNameAlreadyTaken_whenTheDatabaseRefusesADuplicate() {
 		given(userRepository.save(any())).willThrow(new DataIntegrityViolationException("uk_users_user_name_key"));
 
-		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("alice")))
+		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR")))
 				.isInstanceOf(UserNameAlreadyTakenException.class);
 	}
 }
