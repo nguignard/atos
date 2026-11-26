@@ -27,46 +27,30 @@ The database is H2, in memory: there is nothing to install, and the data is lost
 
 ## Use the API
 
-The contract is `src/main/resources/openapi/users-api.yaml`.
+### With Postman
 
-### Register a user
+1. Import `postman/users-api.postman_collection.json` in Postman.
+2. Start the app (see Run).
+3. Run the collection. Each request has a description and its own tests.
 
-```sh
-curl -i -X POST http://localhost:8080/api/users \
-  -H "Content-Type: application/json" \
-  -d '{"userName": "alice"}'
-```
+Run the collection on a fresh start of the app: restart the app before you run it again.
+With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
 
-Answer `201 Created`, with the header `Location: /api/users/1`:
+### URLs
 
-```json
-{"id":1,"userName":"alice"}
-```
-
-The user name is required, with 50 characters at most.
-The app removes the spaces around it.
-It is unique, and the case does not count: `alice` and `Alice` are the same name.
-
-### Errors
+| Method | URL | Action | Answers |
+|---|---|---|---|
+| GET | `/actuator/health` | Check that the app runs | 200 |
+| POST | `/api/users` | Register a user | 201, 400, 409 |
+| GET | `/api/users/{id}` | Read a user | 200, 400, 404 |
 
 Errors use the Problem Details format (RFC 9457).
+The contract is `src/main/resources/openapi/users-api.yaml`.
 
-| Status | When |
-|---|---|
-| 400 | The input is not valid. The field `errors` says which field is wrong. |
-| 409 | The user name is already taken. |
+With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
+`java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
 
-Example of a 400:
-
-```json
-{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/users","errors":[{"field":"userName","message":"must not be blank"}]}
-```
-
-## Postman
-
-Import `postman/users-api.postman_collection.json` in Postman.
-Start the app, then run the collection (restart the app before you run it again).
-With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
+<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice"}'`</sub>
 
 ## More
 
