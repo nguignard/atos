@@ -87,6 +87,24 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
+	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance() {
+		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "DE");
+
+		assertThatThrownBy(() -> registerUserService.register(command))
+				.isInstanceOf(UserDoesNotLiveInFranceException.class);
+		then(userRepository).should(never()).save(any());
+	}
+
+	@Test
+	void register_shouldSaveTheCountryInUpperCase_whenItIsGivenInLowerCase() {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "fr"));
+
+		assertThat(result.getCountry()).isEqualTo("FR");
+	}
+
+	@Test
 	void register_shouldThrowUserNameAlreadyTaken_whenUserNameExists() {
 		given(userRepository.existsByUserNameIgnoreCase("Alice")).willReturn(true);
 
