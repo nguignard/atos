@@ -98,6 +98,13 @@ paths:
               example:
                 id: 1
                 userName: alice
+        '404':
+          description: No user has this id.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
 
 components:
   schemas:
