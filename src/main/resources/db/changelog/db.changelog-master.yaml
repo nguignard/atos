@@ -11,3 +11,6 @@ databaseChangeLog:
   - include:
       file: changes/004-birthdate-and-country.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/005-birthdate-and-country-required.yaml
+      relativeToChangelogFile: true
