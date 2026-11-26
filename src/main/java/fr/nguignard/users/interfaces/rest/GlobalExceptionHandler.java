@@ -1,5 +1,10 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.interfaces.rest.model.FieldError;
@@ -11,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.lang.NonNull;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -38,8 +44,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			// The only pattern in the contract is the not-blank rule. A new pattern needs its own message.
 			case "Pattern" -> "must not be blank";
 			case "Size" -> "must be at most " + maxOf(error) + " characters";
+			case "Past" -> "must be in the past";
 			case null, default -> error.getDefaultMessage();
 		};
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(
+			@NonNull HttpMessageNotReadableException exception, @NonNull HttpHeaders headers,
+			@NonNull HttpStatusCode status, @NonNull WebRequest request) {
+		if (exception.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType() == LocalDate.class) {
+			var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
+			problem.setProperty("errors", List.of(new FieldError(fieldOf(invalid), "must be a date in the format yyyy-MM-dd")));
+			return handleExceptionInternal(exception, problem, headers, status, request);
+		}
+		return super.handleHttpMessageNotReadable(exception, headers, status, request);
+	}
+
+	private static String fieldOf(InvalidFormatException exception) {
+		return exception.getPath().getLast().getFieldName();
 	}
 
 	private static Object maxOf(org.springframework.validation.FieldError error) {
