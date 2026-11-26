@@ -84,6 +84,21 @@ class UsersEndToEndTest {
 		assertThat((String) JsonPath.read(response.getBody(), "$.userName")).isEqualTo("alice");
 	}
 
+	@Test
+	void registerUser_shouldKeepBirthdateAndCountry_whenBothAreGiven() {
+		var created = register("""
+				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
+				""");
+
+		var response = restTemplate.getForEntity(created.getHeaders().getLocation(), String.class);
+
+		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat((String) JsonPath.read(created.getBody(), "$.birthdate")).isEqualTo("2000-01-31");
+		assertThat((String) JsonPath.read(created.getBody(), "$.country")).isEqualTo("FR");
+		assertThat((String) JsonPath.read(response.getBody(), "$.birthdate")).isEqualTo("2000-01-31");
+		assertThat((String) JsonPath.read(response.getBody(), "$.country")).isEqualTo("FR");
+	}
+
 	private ResponseEntity<String> register(String json) {
 		var headers = new HttpHeaders();
 		headers.setContentType(MediaType.APPLICATION_JSON);
