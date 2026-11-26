@@ -99,6 +99,40 @@ class UsersEndToEndTest {
 		assertThat((String) JsonPath.read(response.getBody(), "$.country")).isEqualTo("FR");
 	}
 
+	@Test
+	void registerUser_shouldReturn422AndSaveNothing_whenUserIsMinor() {
+		var response = register("""
+				{"userName": "alice", "birthdate": "2020-01-31", "country": "FR"}
+				""");
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+		assertThat((String) JsonPath.read(response.getBody(), "$.detail")).isEqualTo("User must be an adult");
+		assertThat(userRepository.count()).isZero();
+	}
+
+	@Test
+	void registerUser_shouldReturn422AndSaveNothing_whenUserDoesNotLiveInFrance() {
+		var response = register("""
+				{"userName": "alice", "birthdate": "2000-01-31", "country": "DE"}
+				""");
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+		assertThat((String) JsonPath.read(response.getBody(), "$.detail")).isEqualTo("User must live in France");
+		assertThat(userRepository.count()).isZero();
+	}
+
+	@Test
+	void registerUser_shouldSaveTheCountryInUpperCase_whenItIsGivenInLowerCase() {
+		var created = register("""
+				{"userName": "alice", "birthdate": "2000-01-31", "country": "fr"}
+				""");
+
+		var response = restTemplate.getForEntity(created.getHeaders().getLocation(), String.class);
+
+		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat((String) JsonPath.read(response.getBody(), "$.country")).isEqualTo("FR");
+	}
+
 	private ResponseEntity<String> register(String json) {
 		var headers = new HttpHeaders();
 		headers.setContentType(MediaType.APPLICATION_JSON);

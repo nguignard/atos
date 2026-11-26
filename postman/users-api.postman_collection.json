@@ -178,6 +178,134 @@
 				"url": "{{baseUrl}}/api/users",
 				"description": "A name with only spaces is not valid. The field errors says which field is wrong and why."
 			}
+		},
+		{
+			"name": "Register a bad birthdate - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'birthdate', message: 'must be a date in the format yyyy-MM-dd'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"31/01/2000\", \"country\": \"FR\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The birthdate uses the format yyyy-MM-dd. A date in the future gives 400 too, with the message: must be in the past."
+			}
+		},
+		{
+			"name": "Register a minor - 422",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422 problem', () => {",
+							"    pm.response.to.have.status(422);",
+							"    pm.expect(pm.response.json().detail).to.eql('User must be an adult');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2020-01-31\", \"country\": \"FR\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "Only adults can register. An adult is 18 or more, on the date of Paris. The request is well formed, so the answer is 422, not 400."
+			}
+		},
+		{
+			"name": "Register a user outside France - 422",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('422 problem', () => {",
+							"    pm.response.to.have.status(422);",
+							"    pm.expect(pm.response.json().detail).to.eql('User must live in France');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2000-01-31\", \"country\": \"DE\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "Only French residents can register: the country of residence must be FR. DE is a real country code, so the answer is 422. A code that does not exist, like XX, gives 400."
+			}
+		},
+		{
+			"name": "Register a country in lower case - 201",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('201 with the country in upper case', () => {",
+							"    pm.response.to.have.status(201);",
+							"    pm.expect(pm.response.json().country).to.eql('FR');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2000-01-31\", \"country\": \"fr\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The app accepts fr and saves FR."
+			}
 		}
 	]
 }

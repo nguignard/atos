@@ -41,8 +41,22 @@ With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `
 | Method | URL | Action | Answers |
 |---|---|---|---|
 | GET | `/actuator/health` | Check that the app runs | 200 |
-| POST | `/api/users` | Register a user | 201, 400, 409 |
+| POST | `/api/users` | Register a user | 201, 400, 409, 422 |
 | GET | `/api/users/{id}` | Read a user | 200, 400, 404 |
+
+### Who can register
+
+A user has a user name, a birthdate and a country of residence. The three fields are required.
+
+- The birthdate uses the format `yyyy-MM-dd`, and it must be in the past.
+- The country is an ISO 3166-1 alpha-2 code, like `FR`. The app accepts `fr` and saves `FR`.
+- Only adults who live in France can register. An adult is 18 or more, on the date of Paris.
+
+| Case | Answer |
+|---|---|
+| A field is missing or not valid | 400, with the field and the reason |
+| The user is under 18 | 422, `User must be an adult` |
+| The country is not `FR` | 422, `User must live in France` |
 
 Errors use the Problem Details format (RFC 9457).
 The contract is `src/main/resources/openapi/users-api.yaml`.
