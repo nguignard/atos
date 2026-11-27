@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-remove-unique-user-name
+      author: quentin
+      changes:
+        - dropUniqueConstraint:
+            tableName: users
+            constraintName: uk_users_user_name_key
+        - dropColumn:
+            tableName: users
+            columnName: user_name_key
