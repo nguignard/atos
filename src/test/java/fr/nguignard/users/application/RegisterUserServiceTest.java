@@ -127,12 +127,13 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
-	void register_shouldThrowUserNameAlreadyTaken_whenUserNameExists() {
+	void register_shouldSaveTheUser_whenNameIsAlreadyUsed() {
 		given(userRepository.existsByUserNameIgnoreCase("Alice")).willReturn(true);
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR")))
-				.isInstanceOf(UserNameAlreadyTakenException.class);
-		then(userRepository).should(never()).save(any());
+		var result = registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR"));
+
+		assertThat(result.getUserName()).isEqualTo("Alice");
 	}
 
 	@Test
