@@ -74,6 +74,19 @@ With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `
 
 <sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}'`</sub>
 
+## Security
+
+The app uses Java 25, the latest long-term support version, and Spring Boot 4.2, the latest stable version.
+We check every dependency for known vulnerabilities (CVE) with [OSV.dev](https://osv.dev), NVD and the alerts of the IDE.
+
+Last check: 2026-11-27.
+
+- Fixed: Tomcat is patched in the pom, because it faces the network.
+- Removed: JSONassert, a test library that brought a CVE.
+- Kept: 3 recent CVEs with no fix yet, in Tomcat, Jackson and Hibernate Validator. They do not touch this API.
+
+[TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md#security) gives the details.
+
 ## More
 
 Coverage (JaCoCo, generated code excluded): instructions 100%, branches 92.6%, lines 100%.
