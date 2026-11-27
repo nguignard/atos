@@ -133,6 +133,21 @@ class UsersEndToEndTest {
 		assertThat((String) JsonPath.read(response.getBody(), "$.country")).isEqualTo("FR");
 	}
 
+	@Test
+	void registerUser_shouldKeepPhoneNumberAndGender_whenBothAreGiven() {
+		var created = register("""
+				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
+				""");
+
+		var response = restTemplate.getForEntity(created.getHeaders().getLocation(), String.class);
+
+		assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat((String) JsonPath.read(created.getBody(), "$.phoneNumber")).isEqualTo("+33612345678");
+		assertThat((String) JsonPath.read(created.getBody(), "$.gender")).isEqualTo("FEMALE");
+		assertThat((String) JsonPath.read(response.getBody(), "$.phoneNumber")).isEqualTo("+33612345678");
+		assertThat((String) JsonPath.read(response.getBody(), "$.gender")).isEqualTo("FEMALE");
+	}
+
 	private ResponseEntity<String> register(String json) {
 		var headers = new HttpHeaders();
 		headers.setContentType(MediaType.APPLICATION_JSON);
