@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-phone-number-and-gender
+      author: quentin
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: phone_number
+                  type: varchar(16)
+              - column:
+                  name: gender
+                  type: varchar(6)
