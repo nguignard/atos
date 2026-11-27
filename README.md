@@ -3,11 +3,11 @@
 [![CI](https://github.com/nguignard/atos/actions/workflows/ci.yml/badge.svg)](https://github.com/nguignard/atos/actions/workflows/ci.yml)
 
 A Spring Boot API to register users.
-Java 21, Spring Boot 3.5, Maven.
+Java 25, Spring Boot 4.2, Maven.
 
 ## Build
 
-You need JDK 21. The Maven wrapper downloads Maven.
+You need JDK 25. The Maven wrapper downloads Maven.
 
 ```sh
 ./mvnw verify

@@ -33,7 +33,7 @@ We add a row when we make a decision.
 
 <table>
 <tr><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: top;">Java 21</td><td  style="vertical-align: top;">Java 17</td><td  style="vertical-align: top;">The latest LTS version. Spring Boot 3.5 supports it.</td></tr>
+<tr><td  style="vertical-align: top;">Java 25</td><td  style="vertical-align: top;">Java 21</td><td  style="vertical-align: top;">Java 25 is the latest LTS version, supported until 2030 at least. Spring Boot 4.2 supports it.</td></tr>
 <tr><td  style="vertical-align: top;">Spring Boot 4.2.0, the last stable version</td><td  style="vertical-align: top;">Spring Boot 3.5, with newer versions set in the pom</td><td  style="vertical-align: top;">Spring Boot 3.5 has no free support since June 2026. Its Tomcat, Jackson and Spring versions have known CVEs.</td></tr>
 <tr><td  style="vertical-align: top;">MapStruct for the mapping</td><td  style="vertical-align: top;">Mapping written by hand</td><td  style="vertical-align: top;">The build fails when a field is not mapped.</td></tr>
 <tr><td  style="vertical-align: top;">A <code>Clock</code> bean, in the zone of Paris, given to the service</td><td  style="vertical-align: top;"><code>LocalDate.now()</code> in the service</td><td  style="vertical-align: top;">The age depends on the date in France, not on the machine. A test can fix the date.</td></tr>
