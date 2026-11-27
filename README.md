@@ -69,4 +69,7 @@ With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `
 
 ## More
 
+Coverage (JaCoCo, generated code excluded): instructions 100%, branches 95.7%, lines 100%.
+
+
 [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains the technical choices.
