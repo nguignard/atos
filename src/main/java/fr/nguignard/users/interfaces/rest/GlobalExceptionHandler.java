@@ -1,9 +1,13 @@
 package fr.nguignard.users.interfaces.rest;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
@@ -60,14 +64,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			@NonNull HttpMessageNotReadableException exception, @NonNull HttpHeaders headers,
 			@NonNull HttpStatusCode status, @NonNull WebRequest request) {
 		if (exception.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType() == LocalDate.class) {
-			var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
-			problem.setProperty("errors", List.of(new FieldError(fieldOf(invalid), "must be a date in the format yyyy-MM-dd")));
-			return handleExceptionInternal(exception, problem, headers, status, request);
+			return badField(exception, fieldOf(invalid), "must be a date in the format yyyy-MM-dd", headers, status, request);
+		}
+		if (exception.getCause() instanceof ValueInstantiationException invalid && invalid.getType().isEnumType()) {
+			var values = Arrays.stream(invalid.getType().getRawClass().getEnumConstants())
+					.map(Object::toString)
+					.collect(Collectors.joining(", "));
+			return badField(exception, fieldOf(invalid), "must be one of " + values, headers, status, request);
 		}
 		return super.handleHttpMessageNotReadable(exception, headers, status, request);
 	}
 
-	private static String fieldOf(InvalidFormatException exception) {
+	private ResponseEntity<Object> badField(Exception exception, String field, String message,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
+		problem.setProperty("errors", List.of(new FieldError(field, message)));
+		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+	private static String fieldOf(JsonMappingException exception) {
 		return exception.getPath().getLast().getFieldName();
 	}
 
