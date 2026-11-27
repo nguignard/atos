@@ -226,6 +226,7 @@ class UserControllerTest {
 		var notACountry = "must be an ISO 3166-1 alpha-2 country code";
 		var notE164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
 				+ " like +33612345678 or +33.6.12.34.56.78";
+		var notAGender = "must be one of MALE, FEMALE, OTHER";
 		return Stream.of(
 				Arguments.of(body(null, BIRTHDATE, COUNTRY), "userName", "is required"),
 				Arguments.of(body("", BIRTHDATE, COUNTRY), "userName", "must not be blank"),
@@ -241,7 +242,14 @@ class UserControllerTest {
 				Arguments.of(body(""), "phoneNumber", notE164),
 				Arguments.of(body("+0612345678"), "phoneNumber", notE164),
 				Arguments.of(body("+3361234567890123"), "phoneNumber", notE164),
-				Arguments.of(body("+33..612345678"), "phoneNumber", notE164));
+				Arguments.of(body("+33..612345678"), "phoneNumber", notE164),
+				Arguments.of(bodyWithGender("male"), "gender", notAGender),
+				Arguments.of(bodyWithGender("UNKNOWN"), "gender", notAGender));
+	}
+
+	private static String bodyWithGender(String gender) {
+		return "{\"userName\": \"alice\", \"birthdate\": \"%s\", \"country\": \"%s\", \"gender\": \"%s\"}"
+				.formatted(BIRTHDATE, COUNTRY, gender);
 	}
 
 	private static String body(String phoneNumber) {
