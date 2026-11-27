@@ -56,15 +56,6 @@ class UserRepositoryTest {
 	}
 
 	@Test
-	void existsByUserNameIgnoreCase_shouldIgnoreTheCase_whenNameIsSaved() {
-		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
-		entityManager.flush();
-
-		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
-		assertThat(userRepository.existsByUserNameIgnoreCase("bob")).isFalse();
-	}
-
-	@Test
 	void save_shouldKeepBothUsers_whenNameIsTakenWithAnotherCase() {
 		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 

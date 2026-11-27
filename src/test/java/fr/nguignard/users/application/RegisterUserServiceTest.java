@@ -13,7 +13,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
 class RegisterUserServiceTest {
@@ -46,7 +46,7 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
-	void register_shouldSaveTheUserAndReturnIt_whenUserNameIsFree() {
+	void register_shouldSaveTheUserAndReturnIt_whenUserIsAnAdultFrenchResident() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
 		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
@@ -128,19 +128,12 @@ class RegisterUserServiceTest {
 
 	@Test
 	void register_shouldSaveTheUser_whenNameIsAlreadyUsed() {
-		given(userRepository.existsByUserNameIgnoreCase("Alice")).willReturn(true);
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+		registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
 
 		var result = registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR"));
 
 		assertThat(result.getUserName()).isEqualTo("Alice");
-	}
-
-	@Test
-	void register_shouldThrowUserNameAlreadyTaken_whenTheDatabaseRefusesADuplicate() {
-		given(userRepository.save(any())).willThrow(new DataIntegrityViolationException("uk_users_user_name_key"));
-
-		assertThatThrownBy(() -> registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR")))
-				.isInstanceOf(UserNameAlreadyTakenException.class);
+		then(userRepository).should(times(2)).save(any());
 	}
 }

@@ -44,7 +44,7 @@ class UsersEndToEndTest {
 	}
 
 	@Test
-	void registerUser_shouldReturn409_whenNameIsTakenWithAnotherCase() {
+	void registerUser_shouldReturn201_whenNameIsTakenWithAnotherCase() {
 		register("""
 				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 				""");
@@ -53,10 +53,8 @@ class UsersEndToEndTest {
 				{"userName": "Alice", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-		assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-		assertThat((String) JsonPath.read(response.getBody(), "$.detail")).isEqualTo("User name is already taken");
-		assertThat(userRepository.count()).isEqualTo(1);
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(userRepository.findAll()).extracting(User::getUserName).containsExactlyInAnyOrder("alice", "Alice");
 	}
 
 	@Test
