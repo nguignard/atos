@@ -12,6 +12,7 @@ import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
+import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -80,6 +81,24 @@ class UserControllerTest {
 						.content(body(maxLengthName, BIRTHDATE, COUNTRY)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.userName").value(maxLengthName));
+	}
+
+	@Test
+	void registerUser_shouldReturnPhoneNumberAndGender_whenBothAreGiven() throws Exception {
+		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE);
+		var user = new User("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE);
+		ReflectionTestUtils.setField(user, "id", 1L);
+		given(registerUser.register(command)).willReturn(user);
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(content().json("""
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
+						""", JsonCompareMode.STRICT));
 	}
 
 	@ParameterizedTest

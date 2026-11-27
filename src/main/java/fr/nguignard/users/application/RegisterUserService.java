@@ -41,7 +41,7 @@ class RegisterUserService implements RegisterUser {
 			throw new UserNameAlreadyTakenException();
 		}
 		try {
-			return userRepository.save(new User(userName, command.birthdate(), country));
+			return userRepository.save(new User(userName, command.birthdate(), country, command.phoneNumber(), command.gender()));
 		} catch (DataIntegrityViolationException exception) {
 			throw new UserNameAlreadyTakenException();
 		}
