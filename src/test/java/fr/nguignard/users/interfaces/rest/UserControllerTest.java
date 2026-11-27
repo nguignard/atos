@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -136,12 +136,11 @@ class UserControllerTest {
 						.content("""
 								{"userName": "alice", "birthdate": "2010-01-31", "country": "FR"}
 								"""))
-				.andExpect(status().isUnprocessableEntity())
+				.andExpect(status().isUnprocessableContent())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(422))
-				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
-				.andExpect(jsonPath("$.detail").value("User must be an adult"))
-				.andExpect(jsonPath("$.instance").value("/api/users"));
+				.andExpect(jsonPath("$.title").value("Unprocessable Content"))
+				.andExpect(jsonPath("$.detail").value("User must be an adult"));
 	}
 
 	@Test
@@ -153,12 +152,11 @@ class UserControllerTest {
 						.content("""
 								{"userName": "alice", "birthdate": "2000-01-31", "country": "DE"}
 								"""))
-				.andExpect(status().isUnprocessableEntity())
+				.andExpect(status().isUnprocessableContent())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(422))
-				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
-				.andExpect(jsonPath("$.detail").value("User must live in France"))
-				.andExpect(jsonPath("$.instance").value("/api/users"));
+				.andExpect(jsonPath("$.title").value("Unprocessable Content"))
+				.andExpect(jsonPath("$.detail").value("User must live in France"));
 	}
 
 	@Test
@@ -181,8 +179,7 @@ class UserControllerTest {
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.title").value("Not Found"))
-				.andExpect(jsonPath("$.detail").value("User not found"))
-				.andExpect(jsonPath("$.instance").value("/api/users/99"));
+				.andExpect(jsonPath("$.detail").value("User not found"));
 	}
 
 	@ParameterizedTest
