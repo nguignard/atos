@@ -1,10 +1,15 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
+import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
+import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.User;
@@ -36,6 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(UserRestMapperImpl.class)
 class UserControllerTest {
 
+	private static final String BIRTHDATE = "2000-01-31";
+	private static final String COUNTRY = "FR";
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -47,35 +55,36 @@ class UserControllerTest {
 
 	@Test
 	void registerUser_shouldReturn201WithLocationAndBody_whenUserNameIsValid() throws Exception {
-		given(registerUser.register(new RegisterUserCommand("alice"))).willReturn(user(1L, "alice"));
+		given(registerUser.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"))).willReturn(user(1L, "alice"));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"userName": "alice"}
+								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 								"""))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/users/1"))
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 						""", JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void registerUser_shouldReturn201_whenUserNameHasMaxLength() throws Exception {
 		var maxLengthName = "a".repeat(User.MAX_USER_NAME_LENGTH);
-		given(registerUser.register(new RegisterUserCommand(maxLengthName))).willReturn(user(1L, maxLengthName));
+		given(registerUser.register(new RegisterUserCommand(maxLengthName, LocalDate.of(2000, 1, 31), "FR")))
+				.willReturn(user(1L, maxLengthName));
 
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"userName\": \"" + maxLengthName + "\"}"))
+						.content(body(maxLengthName, BIRTHDATE, COUNTRY)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.userName").value(maxLengthName));
 	}
 
 	@ParameterizedTest
 	@MethodSource("invalidBodies")
-	void registerUser_shouldReturn400WithTheFieldAndAClearMessage_whenUserNameIsInvalid(String body, String message) throws Exception {
+	void registerUser_shouldReturn400WithTheFieldAndAClearMessage_whenInputIsInvalid(String body, String field, String message) throws Exception {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(body))
@@ -83,7 +92,7 @@ class UserControllerTest {
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.errors.length()").value(1))
-				.andExpect(jsonPath("$.errors[0].field").value("userName"))
+				.andExpect(jsonPath("$.errors[0].field").value(field))
 				.andExpect(jsonPath("$.errors[0].message").value(message));
 
 		then(registerUser).shouldHaveNoInteractions();
@@ -96,7 +105,7 @@ class UserControllerTest {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"userName": "Alice"}
+								{"userName": "Alice", "birthdate": "2000-01-31", "country": "FR"}
 								"""))
 				.andExpect(status().isConflict())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -107,13 +116,47 @@ class UserControllerTest {
 	}
 
 	@Test
+	void registerUser_shouldReturn422_whenUserIsMinor() throws Exception {
+		given(registerUser.register(any())).willThrow(new UserIsMinorException());
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice", "birthdate": "2010-01-31", "country": "FR"}
+								"""))
+				.andExpect(status().isUnprocessableEntity())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
+				.andExpect(jsonPath("$.detail").value("User must be an adult"))
+				.andExpect(jsonPath("$.instance").value("/api/users"));
+	}
+
+	@Test
+	void registerUser_shouldReturn422_whenUserDoesNotLiveInFrance() throws Exception {
+		given(registerUser.register(any())).willThrow(new UserDoesNotLiveInFranceException());
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice", "birthdate": "2000-01-31", "country": "DE"}
+								"""))
+				.andExpect(status().isUnprocessableEntity())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(422))
+				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
+				.andExpect(jsonPath("$.detail").value("User must live in France"))
+				.andExpect(jsonPath("$.instance").value("/api/users"));
+	}
+
+	@Test
 	void getUser_shouldReturn200WithTheUser_whenUserExists() throws Exception {
 		given(findUser.find(1L)).willReturn(user(1L, "alice"));
 
 		mockMvc.perform(get("/api/users/1"))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 						""", JsonCompareMode.STRICT));
 	}
 
@@ -142,7 +185,7 @@ class UserControllerTest {
 	}
 
 	private static User user(long id, String userName) {
-		var user = new User(userName);
+		var user = new User(userName, LocalDate.of(2000, 1, 31), "FR");
 		ReflectionTestUtils.setField(user, "id", id);
 		return user;
 	}
@@ -150,13 +193,28 @@ class UserControllerTest {
 	private static Stream<Arguments> invalidBodies() {
 		var maxLength = User.MAX_USER_NAME_LENGTH;
 		var tooLong = "must be at most " + maxLength + " characters";
+		var notACountry = "must be an ISO 3166-1 alpha-2 country code";
 		return Stream.of(
-				Arguments.of("{}", "is required"),
-				Arguments.of("""
-						{"userName": ""}""", "must not be blank"),
-				Arguments.of("""
-						{"userName": "   "}""", "must not be blank"),
-				Arguments.of("{\"userName\": \"" + "a".repeat(maxLength + 1) + "\"}", tooLong),
-				Arguments.of("{\"userName\": \" " + "a".repeat(maxLength) + " \"}", tooLong));
+				Arguments.of(body(null, BIRTHDATE, COUNTRY), "userName", "is required"),
+				Arguments.of(body("", BIRTHDATE, COUNTRY), "userName", "must not be blank"),
+				Arguments.of(body("   ", BIRTHDATE, COUNTRY), "userName", "must not be blank"),
+				Arguments.of(body("a".repeat(maxLength + 1), BIRTHDATE, COUNTRY), "userName", tooLong),
+				Arguments.of(body(" " + "a".repeat(maxLength) + " ", BIRTHDATE, COUNTRY), "userName", tooLong),
+				Arguments.of(body("alice", null, COUNTRY), "birthdate", "is required"),
+				Arguments.of(body("alice", "31/01/2000", COUNTRY), "birthdate", "must be a date in the format yyyy-MM-dd"),
+				Arguments.of(body("alice", "2999-01-01", COUNTRY), "birthdate", "must be in the past"),
+				Arguments.of(body("alice", BIRTHDATE, null), "country", "is required"),
+				Arguments.of(body("alice", BIRTHDATE, "FRA"), "country", notACountry),
+				Arguments.of(body("alice", BIRTHDATE, "XX"), "country", notACountry));
+	}
+
+	private static String body(String userName, String birthdate, String country) {
+		return Stream.of(field("userName", userName), field("birthdate", birthdate), field("country", country))
+				.filter(Objects::nonNull)
+				.collect(Collectors.joining(", ", "{", "}"));
+	}
+
+	private static String field(String name, String value) {
+		return value == null ? null : "\"%s\": \"%s\"".formatted(name, value);
 	}
 }

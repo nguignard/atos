@@ -43,7 +43,7 @@ class GlobalExceptionHandlerTest {
 		mockMvc.perform(post("/api/users")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"userName": "alice"}
+								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 								"""))
 				.andExpectAll(problem(500, "Internal Server Error"))
 				.andExpect(content().string(not(containsString("boom"))))

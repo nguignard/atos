@@ -31,7 +31,8 @@ The database is H2, in memory: there is nothing to install, and the data is lost
 
 1. Import `postman/users-api.postman_collection.json` in Postman.
 2. Start the app (see Run).
-3. Run the collection. Each request has a description and its own tests.
+3. Run the collection: click … next to the collection, then Run collection. Each request has a description and its own tests.
+   Do not run it with Postman Flows: the requests share the variable `userId`, and a flow does not pass it on.
 
 Run the collection on a fresh start of the app: restart the app before you run it again.
 With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
@@ -41,8 +42,22 @@ With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `
 | Method | URL | Action | Answers |
 |---|---|---|---|
 | GET | `/actuator/health` | Check that the app runs | 200 |
-| POST | `/api/users` | Register a user | 201, 400, 409 |
+| POST | `/api/users` | Register a user | 201, 400, 409, 422 |
 | GET | `/api/users/{id}` | Read a user | 200, 400, 404 |
+
+### Who can register
+
+A user has a user name, a birthdate and a country of residence. The three fields are required.
+
+- The birthdate uses the format `yyyy-MM-dd`, and it must be in the past.
+- The country is an ISO 3166-1 alpha-2 code, like `FR`. The app accepts `fr` and saves `FR`.
+- Only adults who live in France can register. An adult is 18 or more, on the date of Paris.
+
+| Case | Answer |
+|---|---|
+| A field is missing or not valid | 400, with the field and the reason |
+| The user is under 18 | 422, `User must be an adult` |
+| The country is not `FR` | 422, `User must live in France` |
 
 Errors use the Problem Details format (RFC 9457).
 The contract is `src/main/resources/openapi/users-api.yaml`.
@@ -50,7 +65,7 @@ The contract is `src/main/resources/openapi/users-api.yaml`.
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
 
-<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice"}'`</sub>
+<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}'`</sub>
 
 ## More
 

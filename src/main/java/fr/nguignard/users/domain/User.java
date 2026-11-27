@@ -1,5 +1,6 @@
 package fr.nguignard.users.domain;
 
+import java.time.LocalDate;
 import java.util.Locale;
 
 import jakarta.persistence.Column;
@@ -9,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
 @Entity
@@ -30,12 +33,21 @@ public class User {
 	@Column(name = "user_name_key", nullable = false)
 	private String userNameKey;
 
+	@NotNull
+	@Past
+	private LocalDate birthdate;
+
+	@NotNull
+	private String country;
+
 	protected User() {
 	}
 
-	public User(String userName) {
+	public User(String userName, LocalDate birthdate, String country) {
 		this.userName = userName;
 		this.userNameKey = userName == null ? null : userName.toLowerCase(Locale.ROOT);
+		this.birthdate = birthdate;
+		this.country = country;
 	}
 
 	public Long getId() {
@@ -44,5 +56,13 @@ public class User {
 
 	public String getUserName() {
 		return userName;
+	}
+
+	public LocalDate getBirthdate() {
+		return birthdate;
+	}
+
+	public String getCountry() {
+		return country;
 	}
 }

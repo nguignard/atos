@@ -1,4 +1,6 @@
 package fr.nguignard.users.application;
 
-public record RegisterUserCommand(String userName) {
+import java.time.LocalDate;
+
+public record RegisterUserCommand(String userName, LocalDate birthdate, String country) {
 }

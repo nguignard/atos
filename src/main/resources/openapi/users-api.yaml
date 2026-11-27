@@ -21,6 +21,8 @@ paths:
               $ref: '#/components/schemas/UserCreationRequest'
             example:
               userName: alice
+              birthdate: '2000-01-31'
+              country: FR
       responses:
         '201':
           description: The user is registered.
@@ -37,6 +39,8 @@ paths:
               example:
                 id: 1
                 userName: alice
+                birthdate: '2000-01-31'
+                country: FR
         '400':
           description: The request is not valid.
           content:
@@ -64,6 +68,29 @@ paths:
                 status: 409
                 detail: User name is already taken
                 instance: /api/users
+        '422':
+          description: The user is under 18 on the date of Paris, or does not live in France.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              examples:
+                minor:
+                  summary: The user is under 18.
+                  value:
+                    type: about:blank
+                    title: Unprocessable Entity
+                    status: 422
+                    detail: User must be an adult
+                    instance: /api/users
+                notInFrance:
+                  summary: The country of residence is not France.
+                  value:
+                    type: about:blank
+                    title: Unprocessable Entity
+                    status: 422
+                    detail: User must live in France
+                    instance: /api/users
         '415':
           description: The content type is not JSON.
           content:
@@ -99,6 +126,8 @@ paths:
               example:
                 id: 1
                 userName: alice
+                birthdate: '2000-01-31'
+                country: FR
         '404':
           description: No user has this id.
           content:
@@ -116,7 +145,7 @@ components:
   schemas:
     UserCreationRequest:
       type: object
-      required: [userName]
+      required: [userName, birthdate, country]
       properties:
         userName:
           type: string
@@ -125,10 +154,21 @@ components:
           # No minLength: the pattern already needs one non-space character, and a second rule would give a second error.
           pattern: '.*\S.*'
           example: alice
+        birthdate:
+          type: string
+          format: date
+          description: Must be in the past.
+          x-field-extra-annotation: '@jakarta.validation.constraints.Past'
+          example: '2000-01-31'
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code of the country of residence.
+          x-field-extra-annotation: '@fr.nguignard.users.interfaces.rest.CountryCode'
+          example: FR
 
     UserResponse:
       type: object
-      required: [id, userName]
+      required: [id, userName, birthdate, country]
       properties:
         id:
           type: integer
@@ -137,6 +177,13 @@ components:
         userName:
           type: string
           example: alice
+        birthdate:
+          type: string
+          format: date
+          example: '2000-01-31'
+        country:
+          type: string
+          example: FR
 
     ProblemDetail:
       type: object
