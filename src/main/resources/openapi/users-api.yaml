@@ -167,6 +167,8 @@ components:
           example: FR
         phoneNumber:
           type: string
+          description: E.164 format, with or without dots between the digits.
+          pattern: '^\+[1-9](\.?[0-9]){1,14}$'
           example: '+33612345678'
         gender:
           $ref: '#/components/schemas/Gender'

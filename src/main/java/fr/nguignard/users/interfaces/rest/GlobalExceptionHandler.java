@@ -29,6 +29,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+	private static final String PHONE_NUMBER = "phoneNumber";
+
+	static final String NOT_E164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
+			+ " like +33612345678 or +33.6.12.34.56.78";
+
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(
 			@NonNull MethodArgumentNotValidException exception, @NonNull HttpHeaders headers,
@@ -43,8 +48,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static String messageOf(org.springframework.validation.FieldError error) {
 		return switch (error.getCode()) {
 			case "NotNull" -> "is required";
-			// The only pattern in the contract is the not-blank rule. A new pattern needs its own message.
-			case "Pattern" -> "must not be blank";
+			case "Pattern" -> PHONE_NUMBER.equals(error.getField()) ? NOT_E164 : "must not be blank";
 			case "Size" -> "must be at most " + maxOf(error) + " characters";
 			case "Past" -> "must be in the past";
 			case null, default -> error.getDefaultMessage();
