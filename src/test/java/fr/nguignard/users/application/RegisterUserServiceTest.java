@@ -74,6 +74,16 @@ class RegisterUserServiceTest {
 		assertThat(result.getGender()).isEqualTo(Gender.FEMALE);
 	}
 
+	@Test
+	void register_shouldSaveThePhoneNumberWithoutDots_whenItHasDots() {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(
+				new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33.6.12.34.56.78", null));
+
+		assertThat(result.getPhoneNumber()).isEqualTo("+33612345678");
+	}
+
 	@ParameterizedTest
 	@CsvSource({
 			"2026-11-26, 2008-11-26",
