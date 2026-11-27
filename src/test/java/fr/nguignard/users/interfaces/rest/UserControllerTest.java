@@ -13,6 +13,7 @@ import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -23,9 +24,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -64,9 +65,7 @@ class UserControllerTest {
 								"""))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/users/1"))
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice(null, null));
 	}
 
 	@Test
@@ -95,9 +94,7 @@ class UserControllerTest {
 								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice("+33612345678", "FEMALE"));
 	}
 
 	@ParameterizedTest
@@ -165,9 +162,7 @@ class UserControllerTest {
 
 		mockMvc.perform(get("/api/users/1"))
 				.andExpect(status().isOk())
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice(null, null));
 	}
 
 	@Test
@@ -248,5 +243,16 @@ class UserControllerTest {
 
 	private static String field(String name, String value) {
 		return value == null ? null : "\"%s\": \"%s\"".formatted(name, value);
+	}
+
+	private static ResultMatcher[] alice(@Nullable String phoneNumber, @Nullable String gender) {
+		return new ResultMatcher[] {
+				jsonPath("$.length()").value(6),
+				jsonPath("$.id").value(1),
+				jsonPath("$.userName").value("alice"),
+				jsonPath("$.birthdate").value("2000-01-31"),
+				jsonPath("$.country").value("FR"),
+				jsonPath("$.phoneNumber").value(phoneNumber),
+				jsonPath("$.gender").value(gender)};
 	}
 }
