@@ -5,9 +5,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
-import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.ValueInstantiationException;
 
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
@@ -22,7 +22,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -81,8 +81,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return handleExceptionInternal(exception, problem, headers, status, request);
 	}
 
-	private static String fieldOf(JsonMappingException exception) {
-		return exception.getPath().getLast().getFieldName();
+	private static String fieldOf(DatabindException exception) {
+		return exception.getPath().getLast().getPropertyName();
 	}
 
 	private static Object maxOf(org.springframework.validation.FieldError error) {
@@ -109,12 +109,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(UserIsMinorException.class)
 	ProblemDetail handleUserIsMinor() {
-		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "User must be an adult");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "User must be an adult");
 	}
 
 	@ExceptionHandler(UserDoesNotLiveInFranceException.class)
 	ProblemDetail handleUserDoesNotLiveInFrance() {
-		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "User must live in France");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "User must live in France");
 	}
 
 	@ExceptionHandler(UserNotFoundException.class)
