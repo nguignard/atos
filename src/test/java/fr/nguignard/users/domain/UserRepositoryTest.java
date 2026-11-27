@@ -65,14 +65,15 @@ class UserRepositoryTest {
 	}
 
 	@Test
-	void save_shouldThrow_whenNameIsTakenWithAnotherCase() {
+	void save_shouldKeepBothUsers_whenNameIsTakenWithAnotherCase() {
 		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
+
+		userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 
-		assertThatThrownBy(() -> {
-			userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
-			entityManager.flush();
-		}).isInstanceOf(DataIntegrityViolationException.class);
+		assertThat(userRepository.findAll())
+				.extracting(User::getUserName)
+				.containsExactlyInAnyOrder("alice", "Alice");
 	}
 
 	@ParameterizedTest
