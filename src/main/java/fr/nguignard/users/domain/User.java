@@ -44,6 +44,10 @@ public class User {
 	}
 
 	public User(String userName, LocalDate birthdate, String country) {
+		this(userName, birthdate, country, null, null);
+	}
+
+	public User(String userName, LocalDate birthdate, String country, String phoneNumber, Gender gender) {
 		this.userName = userName;
 		this.userNameKey = userName == null ? null : userName.toLowerCase(Locale.ROOT);
 		this.birthdate = birthdate;
@@ -64,5 +68,13 @@ public class User {
 
 	public String getCountry() {
 		return country;
+	}
+
+	public String getPhoneNumber() {
+		return null;
+	}
+
+	public Gender getGender() {
+		return null;
 	}
 }

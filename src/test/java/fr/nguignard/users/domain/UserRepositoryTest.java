@@ -42,6 +42,20 @@ class UserRepositoryTest {
 	}
 
 	@Test
+	void findById_shouldReturnPhoneNumberAndGender_whenBothAreSaved() {
+		var saved = userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE));
+		entityManager.flush();
+		entityManager.clear();
+
+		var found = userRepository.findById(saved.getId());
+
+		assertThat(found).hasValueSatisfying(user -> {
+			assertThat(user.getPhoneNumber()).isEqualTo("+33612345678");
+			assertThat(user.getGender()).isEqualTo(Gender.FEMALE);
+		});
+	}
+
+	@Test
 	void existsByUserNameIgnoreCase_shouldIgnoreTheCase_whenNameIsSaved() {
 		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
