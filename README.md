@@ -42,12 +42,13 @@ With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `
 | Method | URL | Action | Answers |
 |---|---|---|---|
 | GET | `/actuator/health` | Check that the app runs | 200 |
-| POST | `/api/users` | Register a user | 201, 400, 409, 422 |
+| POST | `/api/users` | Register a user | 201, 400, 422 |
 | GET | `/api/users/{id}` | Read a user | 200, 400, 404 |
 
 ### Who can register
 
 A user has a user name, a birthdate and a country of residence. The three fields are required.
+Two users can have the same name.
 
 - The birthdate uses the format `yyyy-MM-dd`, and it must be in the past.
 - The country is an ISO 3166-1 alpha-2 code, like `FR`. The app accepts `fr` and saves `FR`.

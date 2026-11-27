@@ -13,7 +13,7 @@ We add a row when we make a decision.
 <tr><td  style="vertical-align: top;"><code>open-in-view</code> off</td><td  style="vertical-align: top;">The Spring Boot default (on)</td><td  style="vertical-align: top;">The web layer cannot run hidden SQL queries.</td></tr>
 <tr><td  style="vertical-align: top;">H2 console only in the <code>dev</code> profile</td><td  style="vertical-align: top;">Console always on</td><td  style="vertical-align: top;">The console gives full access to the database.</td></tr>
 <tr><td  style="vertical-align: top;">Demo users only in the <code>dev</code> profile</td><td  style="vertical-align: top;">Demo users in every run</td><td  style="vertical-align: top;">Liquibase runs a changeset with the <code>dev</code> context only in <code>dev</code>.</td></tr>
-<tr><td  style="vertical-align: top;">A lower-case copy of the name (<code>user_name_key</code>), unique</td><td  style="vertical-align: top;">A unique index on <code>LOWER(user_name)</code></td><td  style="vertical-align: top;">H2 has no index on an expression like <code>LOWER(...)</code>.</td></tr>
+<tr><td  style="vertical-align: top;">Two users can have the same name</td><td  style="vertical-align: top;">A unique name (409)</td><td  style="vertical-align: top;">The PDF does not ask for it.</td></tr>
 </table>
 
 ## API
