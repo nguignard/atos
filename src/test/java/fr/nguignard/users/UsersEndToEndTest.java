@@ -1,6 +1,6 @@
 package fr.nguignard.users;
 
-import java.net.URI;
+import java.util.Objects;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.nguignard.users.domain.User;
@@ -74,11 +74,11 @@ class UsersEndToEndTest {
 
 	@Test
 	void getUser_shouldReturnTheRegisteredUser_whenCalledOnTheLocation() {
-		var location = register("""
+		var created = register("""
 				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
-				""").getResponseHeaders().getLocation();
+				""");
 
-		var response = get(location);
+		var response = getTheLocationOf(created);
 
 		assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.userName")).isEqualTo("alice");
@@ -90,7 +90,7 @@ class UsersEndToEndTest {
 				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 				""");
 
-		var response = get(created.getResponseHeaders().getLocation());
+		var response = getTheLocationOf(created);
 
 		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
 		assertThat((String) JsonPath.read(created.getResponseBody(), "$.birthdate")).isEqualTo("2000-01-31");
@@ -127,7 +127,7 @@ class UsersEndToEndTest {
 				{"userName": "alice", "birthdate": "2000-01-31", "country": "fr"}
 				""");
 
-		var response = get(created.getResponseHeaders().getLocation());
+		var response = getTheLocationOf(created);
 
 		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.country")).isEqualTo("FR");
@@ -139,7 +139,7 @@ class UsersEndToEndTest {
 				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
 				""");
 
-		var response = get(created.getResponseHeaders().getLocation());
+		var response = getTheLocationOf(created);
 
 		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
 		assertThat((String) JsonPath.read(created.getResponseBody(), "$.phoneNumber")).isEqualTo("+33612345678");
@@ -153,7 +153,8 @@ class UsersEndToEndTest {
 				.exchange().returnResult(String.class);
 	}
 
-	private EntityExchangeResult<String> get(URI location) {
+	private EntityExchangeResult<String> getTheLocationOf(EntityExchangeResult<String> created) {
+		var location = Objects.requireNonNull(created.getResponseHeaders().getLocation(), "no Location header");
 		return client.get().uri(location.toString()).exchange().returnResult(String.class);
 	}
 }
