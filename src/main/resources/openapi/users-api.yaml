@@ -56,18 +56,6 @@ paths:
                 errors:
                   - field: userName
                     message: must not be blank
-        '409':
-          description: The user name is already taken.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetail'
-              example:
-                type: about:blank
-                title: Conflict
-                status: 409
-                detail: User name is already taken
-                instance: /api/users
         '422':
           description: The user is under 18 on the date of Paris, or does not live in France.
           content:

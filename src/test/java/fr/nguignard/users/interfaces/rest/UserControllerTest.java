@@ -10,7 +10,6 @@ import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.application.RegisterUserCommand;
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
-import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
@@ -126,23 +125,6 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.errors[0].message").value(message));
 
 		then(registerUser).shouldHaveNoInteractions();
-	}
-
-	@Test
-	void registerUser_shouldReturn409_whenUserNameIsAlreadyTaken() throws Exception {
-		given(registerUser.register(any())).willThrow(new UserNameAlreadyTakenException());
-
-		mockMvc.perform(post("/api/users")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"userName": "Alice", "birthdate": "2000-01-31", "country": "FR"}
-								"""))
-				.andExpect(status().isConflict())
-				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.status").value(409))
-				.andExpect(jsonPath("$.title").value("Conflict"))
-				.andExpect(jsonPath("$.detail").value("User name is already taken"))
-				.andExpect(jsonPath("$.instance").value("/api/users"));
 	}
 
 	@Test

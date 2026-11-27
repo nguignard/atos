@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
-import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.interfaces.rest.model.FieldError;
 import jakarta.validation.ConstraintViolation;
@@ -106,11 +105,6 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			name = node.getName();
 		}
 		return name;
-	}
-
-	@ExceptionHandler(UserNameAlreadyTakenException.class)
-	ProblemDetail handleUserNameAlreadyTaken() {
-		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "User name is already taken");
 	}
 
 	@ExceptionHandler(UserIsMinorException.class)
