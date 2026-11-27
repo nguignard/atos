@@ -81,7 +81,7 @@
 						"exec": [
 							"pm.test('200 with the user', () => {",
 							"    pm.response.to.have.status(200);",
-							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice', birthdate: '2000-01-31', country: 'FR'});",
+							"    pm.expect(pm.response.json()).to.eql({id: pm.collectionVariables.get('userId'), userName: 'alice', birthdate: '2000-01-31', country: 'FR', phoneNumber: null, gender: null});",
 							"});"
 						]
 					}
@@ -90,7 +90,7 @@
 			"request": {
 				"method": "GET",
 				"url": "{{baseUrl}}/api/users/{{userId}}",
-				"description": "Reads the user registered by the first request, with the id saved in userId."
+				"description": "Reads the user registered by the first request, with the id saved in userId. The phone number and the gender are optional: without them, the answer shows null."
 			}
 		},
 		{
@@ -305,6 +305,104 @@
 				},
 				"url": "{{baseUrl}}/api/users",
 				"description": "The app accepts fr and saves FR."
+			}
+		},
+		{
+			"name": "Register with a phone number and a gender - 201",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('201 with the phone number without dots and the gender', () => {",
+							"    pm.response.to.have.status(201);",
+							"    pm.expect(pm.response.json().phoneNumber).to.eql('+33612345678');",
+							"    pm.expect(pm.response.json().gender).to.eql('FEMALE');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"dave\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\", \"phoneNumber\": \"+33.6.12.34.56.78\", \"gender\": \"FEMALE\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The phone number and the gender are optional. The phone number uses the E.164 format: + then the country code and the number, up to 15 digits. Dots between the digits are allowed: the app removes them and saves +33612345678. The gender is MALE, FEMALE or OTHER."
+			}
+		},
+		{
+			"name": "Register a phone number without + - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0].field).to.eql('phoneNumber');",
+							"    pm.expect(pm.response.json().errors[0].message).to.include('E.164');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"erin\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\", \"phoneNumber\": \"0612345678\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "0612345678 is a French number, but not in the E.164 format: it needs + and the country code, like +33612345678. The message gives two examples."
+			}
+		},
+		{
+			"name": "Register an unknown gender - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the allowed values', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'gender', message: 'must be one of MALE, FEMALE, OTHER'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"erin\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\", \"gender\": \"male\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The gender is MALE, FEMALE or OTHER, in upper case. male in lower case gives 400 too."
 			}
 		}
 	]

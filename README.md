@@ -53,6 +53,12 @@ A user has a user name, a birthdate and a country of residence. The three fields
 - The country is an ISO 3166-1 alpha-2 code, like `FR`. The app accepts `fr` and saves `FR`.
 - Only adults who live in France can register. An adult is 18 or more, on the date of Paris.
 
+A user can also give a phone number and a gender. These two fields are optional: without them, the answer shows `null`.
+
+- The phone number uses the E.164 format: `+`, then the country code and the number, up to 15 digits, like `+33612345678`.
+  Dots between the digits are allowed: the app saves `+33.6.12.34.56.78` as `+33612345678`.
+- The gender is `MALE`, `FEMALE` or `OTHER`, in upper case.
+
 | Case | Answer |
 |---|---|
 | A field is missing or not valid | 400, with the field and the reason |
