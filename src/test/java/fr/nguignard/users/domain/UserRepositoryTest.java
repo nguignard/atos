@@ -56,29 +56,21 @@ class UserRepositoryTest {
 	}
 
 	@Test
-	void existsByUserNameIgnoreCase_shouldIgnoreTheCase_whenNameIsSaved() {
+	void save_shouldKeepBothUsers_whenNameIsTakenWithAnotherCase() {
 		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
+
+		userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 
-		assertThat(userRepository.existsByUserNameIgnoreCase("ALICE")).isTrue();
-		assertThat(userRepository.existsByUserNameIgnoreCase("bob")).isFalse();
-	}
-
-	@Test
-	void save_shouldThrow_whenNameIsTakenWithAnotherCase() {
-		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
-		entityManager.flush();
-
-		assertThatThrownBy(() -> {
-			userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
-			entityManager.flush();
-		}).isInstanceOf(DataIntegrityViolationException.class);
+		assertThat(userRepository.findAll())
+				.extracting(User::getUserName)
+				.containsExactlyInAnyOrder("alice", "Alice");
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-			"INSERT INTO users (user_name, user_name_key, country) VALUES ('alice', 'alice', 'FR')",
-			"INSERT INTO users (user_name, user_name_key, birthdate) VALUES ('alice', 'alice', DATE '2000-01-31')"})
+			"INSERT INTO users (user_name, country) VALUES ('alice', 'FR')",
+			"INSERT INTO users (user_name, birthdate) VALUES ('alice', DATE '2000-01-31')"})
 	void insert_shouldBeRefusedByTheDatabase_whenBirthdateOrCountryIsMissing(String insert) {
 		assertThatThrownBy(() -> jdbcTemplate.update(insert))
 				.isInstanceOf(DataIntegrityViolationException.class);

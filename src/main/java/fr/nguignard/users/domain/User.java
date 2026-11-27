@@ -1,7 +1,6 @@
 package fr.nguignard.users.domain;
 
 import java.time.LocalDate;
-import java.util.Locale;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -31,10 +30,6 @@ public class User {
 	@Column(name = "user_name", nullable = false)
 	private String userName;
 
-	// Lower-case copy of userName: the database cannot index LOWER(user_name), so uniqueness without case lives here.
-	@Column(name = "user_name_key", nullable = false)
-	private String userNameKey;
-
 	@NotNull
 	@Past
 	private LocalDate birthdate;
@@ -57,7 +52,6 @@ public class User {
 
 	public User(String userName, LocalDate birthdate, String country, String phoneNumber, Gender gender) {
 		this.userName = userName;
-		this.userNameKey = userName == null ? null : userName.toLowerCase(Locale.ROOT);
 		this.birthdate = birthdate;
 		this.country = country;
 		this.phoneNumber = phoneNumber;

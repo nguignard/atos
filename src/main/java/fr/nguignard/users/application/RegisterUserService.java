@@ -6,7 +6,6 @@ import java.util.Locale;
 
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,14 +36,7 @@ class RegisterUserService implements RegisterUser {
 			throw new UserDoesNotLiveInFranceException();
 		}
 		var userName = command.userName().strip();
-		if (userRepository.existsByUserNameIgnoreCase(userName)) {
-			throw new UserNameAlreadyTakenException();
-		}
-		try {
-			return userRepository.save(new User(userName, command.birthdate(), country, withoutDots(command.phoneNumber()), command.gender()));
-		} catch (DataIntegrityViolationException exception) {
-			throw new UserNameAlreadyTakenException();
-		}
+		return userRepository.save(new User(userName, command.birthdate(), country, withoutDots(command.phoneNumber()), command.gender()));
 	}
 
 	private boolean isMinor(LocalDate birthdate) {

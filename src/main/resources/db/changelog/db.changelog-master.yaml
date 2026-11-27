@@ -17,3 +17,6 @@ databaseChangeLog:
   - include:
       file: changes/006-phone-number-and-gender.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/007-remove-unique-user-name.yaml
+      relativeToChangelogFile: true
