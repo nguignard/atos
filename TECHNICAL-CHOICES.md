@@ -7,7 +7,7 @@ We add a row when we make a decision.
 
 <table>
 <tr><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: top;">H2 database, in memory</td><td  style="vertical-align: top;">PostgreSQL in Docker</td><td  style="vertical-align: top;">The spec asks for an embedded database. Nothing to install.</td></tr>
+<tr><td  style="vertical-align: top;">H2 database, in memory</td><td  style="vertical-align: top;">PostgreSQL in Docker</td><td  style="vertical-align: top;">The spec asks for an embedded database. H2 is simpler: nothing to install. In a real project, we would test with PostgreSQL in Testcontainers, and run PostgreSQL and the app in Docker.</td></tr>
 <tr><td  style="vertical-align: top;">Liquibase for the schema</td><td  style="vertical-align: top;">Hibernate creates the tables</td><td  style="vertical-align: top;">The schema lives in versioned files. Hibernate only checks it.</td></tr>
 <tr><td  style="vertical-align: top;">Liquibase changelog in YAML</td><td  style="vertical-align: top;">XML or SQL</td><td  style="vertical-align: top;">YAML is short and easy to read.</td></tr>
 <tr><td  style="vertical-align: top;"><code>open-in-view</code> off</td><td  style="vertical-align: top;">The Spring Boot default (on)</td><td  style="vertical-align: top;">The web layer cannot run hidden SQL queries.</td></tr>
