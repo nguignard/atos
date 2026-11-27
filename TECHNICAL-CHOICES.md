@@ -22,6 +22,7 @@ We add a row when we make a decision.
 <tr><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
 <tr><td  style="vertical-align: top;">Contract first: the OpenAPI file is the source</td><td  style="vertical-align: top;">Code first</td><td  style="vertical-align: top;">The code is generated from the contract, so it cannot drift.</td></tr>
 <tr><td  style="vertical-align: top;">Errors in the Problem Details format (RFC 9457)</td><td  style="vertical-align: top;">A home-made error format</td><td  style="vertical-align: top;">It is a standard, and Spring supports it.</td></tr>
+<tr><td  style="vertical-align: top;">Errors without <code>type</code> and <code>instance</code>, as Spring 7 does</td><td  style="vertical-align: top;">Fill them in the error handler</td><td  style="vertical-align: top;">The RFC makes them optional. No <code>type</code> means <code>about:blank</code>. The client already knows the URL it called.</td></tr>
 <tr><td  style="vertical-align: top;">No check of the responses at run time</td><td  style="vertical-align: top;">A library that checks each response</td><td  style="vertical-align: top;">The response class is generated, and the tests check the bodies.</td></tr>
 <tr><td  style="vertical-align: top;">Error messages in English, with a fixed locale</td><td  style="vertical-align: top;">The language of the machine</td><td  style="vertical-align: top;">The answer is the same on every machine.</td></tr>
 <tr><td  style="vertical-align: top;">A birthdate in the future gives 400 (<code>@Past</code> in the contract)</td><td  style="vertical-align: top;">A check in the service, with the clock of Paris</td><td  style="vertical-align: top;">It is a wrong input, like a bad format. <code>@Past</code> uses the clock of the machine: it only matters around midnight, and a user born that day is a minor: 422 anyway.</td></tr>
@@ -33,7 +34,7 @@ We add a row when we make a decision.
 <table>
 <tr><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
 <tr><td  style="vertical-align: top;">Java 21</td><td  style="vertical-align: top;">Java 17</td><td  style="vertical-align: top;">The latest LTS version. Spring Boot 3.5 supports it.</td></tr>
-<tr><td  style="vertical-align: top;">Spring Boot 3.5.16, set by hand</td><td  style="vertical-align: top;">Spring Boot 4.2.0</td><td  style="vertical-align: top;">The project stays on 3.5.x, with the 3.5.x starter names.</td></tr>
+<tr><td  style="vertical-align: top;">Spring Boot 4.2.0, the last stable version</td><td  style="vertical-align: top;">Spring Boot 3.5, with newer versions set in the pom</td><td  style="vertical-align: top;">Spring Boot 3.5 has no free support since June 2026. Its Tomcat, Jackson and Spring versions have known CVEs.</td></tr>
 <tr><td  style="vertical-align: top;">MapStruct for the mapping</td><td  style="vertical-align: top;">Mapping written by hand</td><td  style="vertical-align: top;">The build fails when a field is not mapped.</td></tr>
 <tr><td  style="vertical-align: top;">A <code>Clock</code> bean, in the zone of Paris, given to the service</td><td  style="vertical-align: top;"><code>LocalDate.now()</code> in the service</td><td  style="vertical-align: top;">The age depends on the date in France, not on the machine. A test can fix the date.</td></tr>
 <tr><td  style="vertical-align: top;">A minor gives 422, checked in the service</td><td  style="vertical-align: top;">400, with a check in the contract</td><td  style="vertical-align: top;">The input is well formed. A business rule refuses it. The rule needs the clock.</td></tr>
@@ -51,4 +52,16 @@ We add a row when we make a decision.
 <tr><td  style="vertical-align: top;">Maven, with the wrapper</td><td  style="vertical-align: top;">Gradle</td><td  style="vertical-align: top;">Most Java developers know Maven. <code>mvnw</code> fixes its version.</td></tr>
 <tr><td  style="vertical-align: top;">GitHub Actions for the CI</td><td  style="vertical-align: top;">GitLab CI</td><td  style="vertical-align: top;">The CI runs next to the code, with no extra account.</td></tr>
 <tr><td  style="vertical-align: top;">JaCoCo, report only</td><td  style="vertical-align: top;">A coverage limit that blocks the build</td><td  style="vertical-align: top;">Little code for now. The report shows the real numbers.</td></tr>
+<tr><td  style="vertical-align: top;"><code>RestTestClient</code> for the tests over HTTP</td><td  style="vertical-align: top;"><code>TestRestTemplate</code></td><td  style="vertical-align: top;"><code>TestRestTemplate</code> is deprecated in Spring Boot 4.2.</td></tr>
+<tr><td  style="vertical-align: top;">The build shows the deprecated code we use</td><td  style="vertical-align: top;">Only the warnings of the IDE</td><td  style="vertical-align: top;">The IDE shows them only in the open files. The build shows all of them.</td></tr>
+</table>
+
+## Security
+
+<table>
+<tr><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
+<tr><td  style="vertical-align: top;">We check the dependencies with OSV.dev, NVD (last 30 days) and the alerts of the IDE. Last check: 2026-11-27</td><td  style="vertical-align: top;">One source only</td><td  style="vertical-align: top;">One source can be late. OSV did not know the Tomcat CVEs of 2026-11-19 yet. NVD did.</td></tr>
+<tr><td  style="vertical-align: top;">Tomcat 11.0.29, set in the pom</td><td  style="vertical-align: top;">Tomcat 11.0.27, from Spring Boot 4.2.0</td><td  style="vertical-align: top;">11.0.27 has 9 CVEs published on 2026-11-19. We remove this line when Spring Boot gives 11.0.29 or later.</td></tr>
+<tr><td  style="vertical-align: top;">Three new CVEs are kept: Tomcat CVE-2026-133325, Jackson CVE-2026-110879, Hibernate Validator CVE-2026-93879</td><td  style="vertical-align: top;">Wait before the release</td><td  style="vertical-align: top;">No fixed version exists yet. They do not touch this API: no Tomcat cluster, no polymorphic JSON types, no user data in the validation messages.</td></tr>
+<tr><td  style="vertical-align: top;">android-json is kept (CVE-2026-110974)</td><td  style="vertical-align: top;">Remove it</td><td  style="vertical-align: top;">Only the tests use it, through JSONassert. It is not in the jar we run.</td></tr>
 </table>
