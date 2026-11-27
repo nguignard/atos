@@ -31,7 +31,8 @@ The database is H2, in memory: there is nothing to install, and the data is lost
 
 1. Import `postman/users-api.postman_collection.json` in Postman.
 2. Start the app (see Run).
-3. Run the collection. Each request has a description and its own tests.
+3. Run the collection: click … next to the collection, then Run collection. Each request has a description and its own tests.
+   Do not run it with Postman Flows: the requests share the variable `userId`, and a flow does not pass it on.
 
 Run the collection on a fresh start of the app: restart the app before you run it again.
 With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
