@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-create-users.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-unique-user-name.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-demo-users.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/004-birthdate-and-country.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/005-birthdate-and-country-required.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/006-phone-number-and-gender.yaml
+      relativeToChangelogFile: true

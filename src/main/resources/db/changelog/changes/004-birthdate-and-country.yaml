@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-birthdate-and-country
+      author: quentin
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: birthdate
+                  type: date
+              - column:
+                  name: country
+                  type: varchar(2)
