@@ -15,7 +15,9 @@ class CallLoggingAspectTest {
 	@Test
 	void logCall_shouldLogMethodAndDuration_whenAControllerIsCalled(CapturedOutput output) {
 		var controller = withAspect(new SampleController());
+
 		controller.hello();
+
 		assertThat(output).containsPattern("SampleController\\.hello\\b.* in \\d+ ms");
 	}
 
