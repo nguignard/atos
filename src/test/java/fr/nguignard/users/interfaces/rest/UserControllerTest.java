@@ -65,7 +65,7 @@ class UserControllerTest {
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/users/1"))
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
 						""", JsonCompareMode.STRICT));
 	}
 
@@ -156,7 +156,7 @@ class UserControllerTest {
 		mockMvc.perform(get("/api/users/1"))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
 						""", JsonCompareMode.STRICT));
 	}
 
