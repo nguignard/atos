@@ -78,8 +78,8 @@ class UserRepositoryTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {
-			"INSERT INTO users (user_name, user_name_key, country) VALUES ('alice', 'alice', 'FR')",
-			"INSERT INTO users (user_name, user_name_key, birthdate) VALUES ('alice', 'alice', DATE '2000-01-31')"})
+			"INSERT INTO users (user_name, country) VALUES ('alice', 'FR')",
+			"INSERT INTO users (user_name, birthdate) VALUES ('alice', DATE '2000-01-31')"})
 	void insert_shouldBeRefusedByTheDatabase_whenBirthdateOrCountryIsMissing(String insert) {
 		assertThatThrownBy(() -> jdbcTemplate.update(insert))
 				.isInstanceOf(DataIntegrityViolationException.class);
