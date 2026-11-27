@@ -1,9 +1,13 @@
 package fr.nguignard.users.interfaces.rest;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
 
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
@@ -29,6 +33,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+	private static final String PHONE_NUMBER = "phoneNumber";
+
+	static final String NOT_E164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
+			+ " like +33612345678 or +33.6.12.34.56.78";
+
 	@Override
 	protected ResponseEntity<Object> handleMethodArgumentNotValid(
 			@NonNull MethodArgumentNotValidException exception, @NonNull HttpHeaders headers,
@@ -43,8 +52,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static String messageOf(org.springframework.validation.FieldError error) {
 		return switch (error.getCode()) {
 			case "NotNull" -> "is required";
-			// The only pattern in the contract is the not-blank rule. A new pattern needs its own message.
-			case "Pattern" -> "must not be blank";
+			case "Pattern" -> PHONE_NUMBER.equals(error.getField()) ? NOT_E164 : "must not be blank";
 			case "Size" -> "must be at most " + maxOf(error) + " characters";
 			case "Past" -> "must be in the past";
 			case null, default -> error.getDefaultMessage();
@@ -56,14 +64,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			@NonNull HttpMessageNotReadableException exception, @NonNull HttpHeaders headers,
 			@NonNull HttpStatusCode status, @NonNull WebRequest request) {
 		if (exception.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType() == LocalDate.class) {
-			var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
-			problem.setProperty("errors", List.of(new FieldError(fieldOf(invalid), "must be a date in the format yyyy-MM-dd")));
-			return handleExceptionInternal(exception, problem, headers, status, request);
+			return badField(exception, fieldOf(invalid), "must be a date in the format yyyy-MM-dd", headers, status, request);
+		}
+		if (exception.getCause() instanceof ValueInstantiationException invalid && invalid.getType().isEnumType()) {
+			var values = Arrays.stream(invalid.getType().getRawClass().getEnumConstants())
+					.map(Object::toString)
+					.collect(Collectors.joining(", "));
+			return badField(exception, fieldOf(invalid), "must be one of " + values, headers, status, request);
 		}
 		return super.handleHttpMessageNotReadable(exception, headers, status, request);
 	}
 
-	private static String fieldOf(InvalidFormatException exception) {
+	private ResponseEntity<Object> badField(Exception exception, String field, String message,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request content.");
+		problem.setProperty("errors", List.of(new FieldError(field, message)));
+		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+	private static String fieldOf(JsonMappingException exception) {
 		return exception.getPath().getLast().getFieldName();
 	}
 

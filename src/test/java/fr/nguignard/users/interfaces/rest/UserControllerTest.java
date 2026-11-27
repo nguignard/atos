@@ -12,6 +12,7 @@ import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
 import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNameAlreadyTakenException;
 import fr.nguignard.users.application.UserNotFoundException;
+import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -65,7 +66,7 @@ class UserControllerTest {
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/users/1"))
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
 						""", JsonCompareMode.STRICT));
 	}
 
@@ -80,6 +81,35 @@ class UserControllerTest {
 						.content(body(maxLengthName, BIRTHDATE, COUNTRY)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.userName").value(maxLengthName));
+	}
+
+	@Test
+	void registerUser_shouldReturnPhoneNumberAndGender_whenBothAreGiven() throws Exception {
+		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE);
+		var user = new User("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE);
+		ReflectionTestUtils.setField(user, "id", 1L);
+		given(registerUser.register(command)).willReturn(user);
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(content().json("""
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
+						""", JsonCompareMode.STRICT));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"+33612345678", "+33.6.12.34.56.78"})
+	void registerUser_shouldReturn201_whenPhoneNumberIsInE164WithOrWithoutDots(String phoneNumber) throws Exception {
+		given(registerUser.register(any())).willReturn(user(1L, "alice"));
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body(phoneNumber)))
+				.andExpect(status().isCreated());
 	}
 
 	@ParameterizedTest
@@ -156,7 +186,7 @@ class UserControllerTest {
 		mockMvc.perform(get("/api/users/1"))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
+						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
 						""", JsonCompareMode.STRICT));
 	}
 
@@ -194,6 +224,9 @@ class UserControllerTest {
 		var maxLength = User.MAX_USER_NAME_LENGTH;
 		var tooLong = "must be at most " + maxLength + " characters";
 		var notACountry = "must be an ISO 3166-1 alpha-2 country code";
+		var notE164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
+				+ " like +33612345678 or +33.6.12.34.56.78";
+		var notAGender = "must be one of MALE, FEMALE, OTHER";
 		return Stream.of(
 				Arguments.of(body(null, BIRTHDATE, COUNTRY), "userName", "is required"),
 				Arguments.of(body("", BIRTHDATE, COUNTRY), "userName", "must not be blank"),
@@ -205,11 +238,31 @@ class UserControllerTest {
 				Arguments.of(body("alice", "2999-01-01", COUNTRY), "birthdate", "must be in the past"),
 				Arguments.of(body("alice", BIRTHDATE, null), "country", "is required"),
 				Arguments.of(body("alice", BIRTHDATE, "FRA"), "country", notACountry),
-				Arguments.of(body("alice", BIRTHDATE, "XX"), "country", notACountry));
+				Arguments.of(body("alice", BIRTHDATE, "XX"), "country", notACountry),
+				Arguments.of(body(""), "phoneNumber", notE164),
+				Arguments.of(body("+0612345678"), "phoneNumber", notE164),
+				Arguments.of(body("+3361234567890123"), "phoneNumber", notE164),
+				Arguments.of(body("+33..612345678"), "phoneNumber", notE164),
+				Arguments.of(bodyWithGender("male"), "gender", notAGender),
+				Arguments.of(bodyWithGender("UNKNOWN"), "gender", notAGender));
+	}
+
+	private static String bodyWithGender(String gender) {
+		return "{\"userName\": \"alice\", \"birthdate\": \"%s\", \"country\": \"%s\", \"gender\": \"%s\"}"
+				.formatted(BIRTHDATE, COUNTRY, gender);
+	}
+
+	private static String body(String phoneNumber) {
+		return body("alice", BIRTHDATE, COUNTRY, phoneNumber);
 	}
 
 	private static String body(String userName, String birthdate, String country) {
-		return Stream.of(field("userName", userName), field("birthdate", birthdate), field("country", country))
+		return body(userName, birthdate, country, null);
+	}
+
+	private static String body(String userName, String birthdate, String country, String phoneNumber) {
+		return Stream.of(field("userName", userName), field("birthdate", birthdate), field("country", country),
+						field("phoneNumber", phoneNumber))
 				.filter(Objects::nonNull)
 				.collect(Collectors.joining(", ", "{", "}"));
 	}

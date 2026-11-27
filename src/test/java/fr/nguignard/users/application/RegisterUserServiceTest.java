@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
+import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,27 @@ class RegisterUserServiceTest {
 		var result = registerUserService.register(new RegisterUserCommand("  alice  ", LocalDate.of(2000, 1, 31), "FR"));
 
 		assertThat(result.getUserName()).isEqualTo("alice");
+	}
+
+	@Test
+	void register_shouldSavePhoneNumberAndGender_whenBothAreGiven() {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(
+				new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE));
+
+		assertThat(result.getPhoneNumber()).isEqualTo("+33612345678");
+		assertThat(result.getGender()).isEqualTo(Gender.FEMALE);
+	}
+
+	@Test
+	void register_shouldSaveThePhoneNumberWithoutDots_whenItHasDots() {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(
+				new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33.6.12.34.56.78", null));
+
+		assertThat(result.getPhoneNumber()).isEqualTo("+33612345678");
 	}
 
 	@ParameterizedTest

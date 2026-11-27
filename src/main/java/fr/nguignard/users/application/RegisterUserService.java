@@ -41,7 +41,7 @@ class RegisterUserService implements RegisterUser {
 			throw new UserNameAlreadyTakenException();
 		}
 		try {
-			return userRepository.save(new User(userName, command.birthdate(), country));
+			return userRepository.save(new User(userName, command.birthdate(), country, withoutDots(command.phoneNumber()), command.gender()));
 		} catch (DataIntegrityViolationException exception) {
 			throw new UserNameAlreadyTakenException();
 		}
@@ -49,5 +49,9 @@ class RegisterUserService implements RegisterUser {
 
 	private boolean isMinor(LocalDate birthdate) {
 		return birthdate.plusYears(ADULT_AGE).isAfter(LocalDate.now(clock));
+	}
+
+	private static String withoutDots(String phoneNumber) {
+		return phoneNumber == null ? null : phoneNumber.replace(".", "");
 	}
 }

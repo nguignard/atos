@@ -5,6 +5,8 @@ import java.util.Locale;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -40,14 +42,26 @@ public class User {
 	@NotNull
 	private String country;
 
+	@Column(name = "phone_number")
+	private String phoneNumber;
+
+	@Enumerated(EnumType.STRING)
+	private Gender gender;
+
 	protected User() {
 	}
 
 	public User(String userName, LocalDate birthdate, String country) {
+		this(userName, birthdate, country, null, null);
+	}
+
+	public User(String userName, LocalDate birthdate, String country, String phoneNumber, Gender gender) {
 		this.userName = userName;
 		this.userNameKey = userName == null ? null : userName.toLowerCase(Locale.ROOT);
 		this.birthdate = birthdate;
 		this.country = country;
+		this.phoneNumber = phoneNumber;
+		this.gender = gender;
 	}
 
 	public Long getId() {
@@ -64,5 +78,13 @@ public class User {
 
 	public String getCountry() {
 		return country;
+	}
+
+	public String getPhoneNumber() {
+		return phoneNumber;
+	}
+
+	public Gender getGender() {
+		return gender;
 	}
 }
