@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -108,9 +109,20 @@ class RegisterUserServiceTest {
 		then(userRepository).should(never()).save(any());
 	}
 
-	@Test
-	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance() {
-		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "DE");
+	@ParameterizedTest
+	@ValueSource(strings = {"GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC"})
+	void register_shouldSaveTheUser_whenUserLivesInAFrenchOverseasTerritory(String country) {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country));
+
+		assertThat(result.getCountry()).isEqualTo(country);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"DE", "TF"})
+	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance(String country) {
+		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country);
 
 		assertThatThrownBy(() -> registerUserService.register(command))
 				.isInstanceOf(UserDoesNotLiveInFranceException.class);
