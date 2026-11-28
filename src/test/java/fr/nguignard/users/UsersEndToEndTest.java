@@ -1,15 +1,19 @@
 package fr.nguignard.users;
 
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
@@ -19,7 +23,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
+@ExtendWith(OutputCaptureExtension.class)
 class UsersEndToEndTest {
+
+	private static final Pattern TRACE_ID = Pattern.compile("\\b[0-9a-f]{32}\\b");
 
 	@Autowired
 	private RestTestClient client;
@@ -146,6 +153,23 @@ class UsersEndToEndTest {
 		assertThat((String) JsonPath.read(created.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.phoneNumber")).isEqualTo("+33612345678");
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
+	}
+
+	@Test
+	void getUser_shouldTagBothLogLinesOfTheCallWithTheSameTraceId_whenTheUserIsUnknown(CapturedOutput output) {
+		client.get().uri("/api/users/999999").exchange();
+
+		var traceIds = output.getOut().lines()
+				.filter(line -> line.contains("GET /api/users/{id}"))
+				.map(UsersEndToEndTest::traceIdOf)
+				.toList();
+		assertThat(traceIds).hasSize(2).doesNotContainNull();
+		assertThat(traceIds.getFirst()).isEqualTo(traceIds.getLast());
+	}
+
+	private static String traceIdOf(String line) {
+		var matcher = TRACE_ID.matcher(line);
+		return matcher.find() ? matcher.group() : null;
 	}
 
 	private EntityExchangeResult<String> register(String json) {
