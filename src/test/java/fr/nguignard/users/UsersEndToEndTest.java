@@ -1,5 +1,9 @@
 package fr.nguignard.users;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -27,6 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UsersEndToEndTest {
 
 	private static final Pattern TRACE_ID = Pattern.compile("\\b[0-9a-f]{32}\\b");
+
+	private static final Path LOG_FILE = Path.of("logs", "users-api.log");
 
 	@Autowired
 	private RestTestClient client;
@@ -165,6 +171,24 @@ class UsersEndToEndTest {
 				.toList();
 		assertThat(traceIds).hasSize(2).doesNotContainNull();
 		assertThat(traceIds.getFirst()).isEqualTo(traceIds.getLast());
+	}
+
+	@Test
+	void registerUser_shouldWriteAJsonLineWithItsTraceIdAndNoPersonalData_whenTheCallIsLogged() throws IOException {
+		register("""
+				{"userName": "zoe", "birthdate": "1999-12-24", "country": "FR", "phoneNumber": "+33698765432"}
+				""");
+
+		var lines = logFileLines();
+		assertThat(lines).anySatisfy(line -> {
+			assertThat((String) JsonPath.read(line, "$.message")).startsWith("POST /api/users -> 201");
+			assertThat((String) JsonPath.read(line, "$.traceId")).matches("[0-9a-f]{32}");
+		});
+		assertThat(lines).noneMatch(line -> line.contains("zoe") || line.contains("1999-12-24") || line.contains("+33698765432"));
+	}
+
+	private static List<String> logFileLines() throws IOException {
+		return Files.exists(LOG_FILE) ? Files.readAllLines(LOG_FILE) : List.of();
 	}
 
 	private static String traceIdOf(String line) {
