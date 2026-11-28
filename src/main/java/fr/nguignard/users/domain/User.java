@@ -19,7 +19,7 @@ import jakarta.validation.constraints.Size;
 @Table(name = "users")
 public class User {
 
-	public static final int MAX_USER_NAME_LENGTH = 50;
+	public static final int MAX_USER_NAME_LENGTH = 200;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
