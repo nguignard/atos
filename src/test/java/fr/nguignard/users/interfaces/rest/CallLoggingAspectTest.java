@@ -13,6 +13,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,51 +26,52 @@ class CallLoggingAspectTest {
 	private final SampleController controller = withAspect(new SampleController());
 
 	@Test
-	void logCall_shouldLogMethodAndDuration_whenAControllerIsCalled(CapturedOutput output) {
+	void logCall_shouldLogRouteDurationAndHandler_whenAControllerIsCalled(CapturedOutput output) {
 		controller.hello();
 
-		assertThat(output).containsPattern("SampleController\\.hello\\b.* in \\d+ ms");
+		assertThat(lineOf(output, "(SampleController.hello)"))
+				.contains("GET /samples/hello")
+				.containsPattern(" in \\d+ ms");
 	}
 
 	@Test
-	void logCall_shouldLogFieldNamesWithMaskedValues_whenAUserIsRegistered(CapturedOutput output) {
+	void logCall_shouldLogStatusIdAndFieldNamesOnly_whenAUserIsRegistered(CapturedOutput output) {
 		var request = new UserCreationRequest("alice", LocalDate.of(2000, 1, 31), "FR")
 				.phoneNumber("+33612345678")
 				.gender(Gender.FEMALE);
 
 		controller.register(request);
 
-		assertThat(lineOf(output, "SampleController.register"))
-				.contains("userName=***", "birthdate=***", "country=***", "phoneNumber=***", "gender=***")
-				.contains("id=42", "status=201")
-				.doesNotContain("alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
+		assertThat(lineOf(output, "(SampleController.register)"))
+				.contains("POST /samples -> 201", "id=42", "fields=[birthdate, country, gender, phoneNumber, userName]")
+				.doesNotContain("***", "alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
 	}
 
 	@Test
-	void logCall_shouldShowAbsentOptionalFieldsAsNull_whenTheyAreNotGiven(CapturedOutput output) {
+	void logCall_shouldLeaveAbsentOptionalFieldsOut_whenTheyAreNotGiven(CapturedOutput output) {
 		var request = new UserCreationRequest("alice", LocalDate.of(2000, 1, 31), "FR");
 
 		controller.register(request);
 
-		assertThat(lineOf(output, "SampleController.register"))
-				.contains("phoneNumber=null", "gender=null");
+		assertThat(lineOf(output, "(SampleController.register)"))
+				.contains("fields=[birthdate, country, userName]");
 	}
 
 	@Test
-	void logCall_shouldLogTheIdInClear_whenAUserIsRead(CapturedOutput output) {
+	void logCall_shouldLogTheRouteTemplateAndTheId_whenAUserIsRead(CapturedOutput output) {
 		controller.getUser(7L);
 
-		assertThat(lineOf(output, "SampleController.getUser"))
-				.contains("id=7", "status=200", "userName=***")
-				.doesNotContain("bob");
+		assertThat(lineOf(output, "(SampleController.getUser)"))
+				.contains("GET /samples/{id} -> 200", "id=7")
+				.doesNotContain("***", "bob");
 	}
 
 	@Test
-	void logCall_shouldLogTheExceptionAndDuration_whenTheControllerThrows(CapturedOutput output) {
+	void logCall_shouldLogTheExceptionTypeAndDuration_whenTheControllerThrows(CapturedOutput output) {
 		assertThatThrownBy(() -> controller.find(9L)).isInstanceOf(UserNotFoundException.class);
 
-		assertThat(lineOf(output, "SampleController.find"))
-				.contains("id=9", "UserNotFoundException")
+		assertThat(lineOf(output, "(SampleController.find)"))
+				.contains("GET /samples/missing/{id} threw UserNotFoundException", "id=9")
 				.containsPattern(" in \\d+ ms");
 	}
 
@@ -76,16 +79,16 @@ class CallLoggingAspectTest {
 	void logCall_shouldNotLogTheExceptionMessage_whenItMayHoldPersonalData(CapturedOutput output) {
 		assertThatThrownBy(() -> controller.fail()).isInstanceOf(IllegalStateException.class);
 
-		assertThat(lineOf(output, "SampleController.fail"))
-				.contains("IllegalStateException")
+		assertThat(lineOf(output, "(SampleController.fail)"))
+				.contains("threw IllegalStateException")
 				.doesNotContain("alice");
 	}
 
-	private static String lineOf(CapturedOutput output, String call) {
+	private static String lineOf(CapturedOutput output, String handler) {
 		return output.getOut().lines()
-				.filter(line -> line.contains(call))
+				.filter(line -> line.contains(handler))
 				.findFirst()
-				.orElseThrow(() -> new AssertionError("No log line for " + call));
+				.orElseThrow(() -> new AssertionError("No log line for " + handler));
 	}
 
 	private static SampleController withAspect(SampleController target) {
@@ -98,10 +101,12 @@ class CallLoggingAspectTest {
 	@RestController
 	static class SampleController {
 
+		@GetMapping("/samples/hello")
 		public String hello() {
 			return "hello";
 		}
 
+		@PostMapping("/samples")
 		public ResponseEntity<UserResponse> register(UserCreationRequest request) {
 			var user = new UserResponse(42L, request.getUserName(), request.getBirthdate(), request.getCountry())
 					.phoneNumber(request.getPhoneNumber())
@@ -109,14 +114,17 @@ class CallLoggingAspectTest {
 			return ResponseEntity.status(HttpStatus.CREATED).body(user);
 		}
 
+		@GetMapping("/samples/{id}")
 		public ResponseEntity<UserResponse> getUser(Long id) {
 			return ResponseEntity.ok(new UserResponse(id, "bob", LocalDate.of(1990, 5, 2), "FR"));
 		}
 
+		@GetMapping("/samples/missing/{id}")
 		public ResponseEntity<UserResponse> find(Long id) {
 			throw new UserNotFoundException();
 		}
 
+		@PostMapping("/samples/fail")
 		public void fail() {
 			throw new IllegalStateException("alice is not allowed");
 		}
