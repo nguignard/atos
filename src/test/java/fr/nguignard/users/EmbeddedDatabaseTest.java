@@ -1,7 +1,5 @@
 package fr.nguignard.users;
 
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 
 import javax.sql.DataSource;
@@ -14,9 +12,6 @@ import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Checks the setup of the embedded H2 database.
- */
 @SpringBootTest
 class EmbeddedDatabaseTest {
 
@@ -27,9 +22,9 @@ class EmbeddedDatabaseTest {
 	private ApplicationContext context;
 
 	@Test
-	void usesH2InMemory() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
-			DatabaseMetaData metaData = connection.getMetaData();
+	void dataSource_shouldBeH2InMemory_whenAppStarts() throws SQLException {
+		try (var connection = dataSource.getConnection()) {
+			var metaData = connection.getMetaData();
 
 			assertThat(metaData.getDatabaseProductName()).isEqualTo("H2");
 			assertThat(metaData.getURL()).startsWith("jdbc:h2:mem:");
@@ -37,14 +32,14 @@ class EmbeddedDatabaseTest {
 	}
 
 	@Test
-	void usesFixedDatabaseName() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+	void dataSource_shouldUseTheUsersDatabase_whenAppStarts() throws SQLException {
+		try (var connection = dataSource.getConnection()) {
 			assertThat(connection.getMetaData().getURL()).isEqualTo("jdbc:h2:mem:users");
 		}
 	}
 
 	@Test
-	void openInViewIsOff() {
+	void context_shouldHaveNoOpenInViewInterceptor_whenAppStarts() {
 		assertThat(context.getBeanNamesForType(OpenEntityManagerInViewInterceptor.class)).isEmpty();
 	}
 }

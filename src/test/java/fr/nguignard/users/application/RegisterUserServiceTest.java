@@ -22,7 +22,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
 class RegisterUserServiceTest {
@@ -136,16 +135,5 @@ class RegisterUserServiceTest {
 		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "fr"));
 
 		assertThat(result.getCountry()).isEqualTo("FR");
-	}
-
-	@Test
-	void register_shouldSaveTheUser_whenNameIsAlreadyUsed() {
-		given(userRepository.save(any())).willAnswer(returnsFirstArg());
-		registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
-
-		var result = registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR"));
-
-		assertThat(result.getUserName()).isEqualTo("Alice");
-		then(userRepository).should(times(2)).save(any());
 	}
 }

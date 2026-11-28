@@ -3,6 +3,7 @@ package fr.nguignard.users.application;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.Set;
 
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
@@ -15,7 +16,8 @@ class RegisterUserService implements RegisterUser {
 
 	static final int ADULT_AGE = 18;
 
-	static final String FRANCE = "FR";
+	// Inhabited French territories; TF has no residents.
+	static final Set<String> FRENCH_TERRITORIES = Set.of("FR", "GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC");
 
 	private final UserRepository userRepository;
 
@@ -32,7 +34,7 @@ class RegisterUserService implements RegisterUser {
 			throw new UserIsMinorException();
 		}
 		var country = command.country().toUpperCase(Locale.ROOT);
-		if (!FRANCE.equals(country)) {
+		if (!FRENCH_TERRITORIES.contains(country)) {
 			throw new UserDoesNotLiveInFranceException();
 		}
 		var userName = command.userName().strip();
