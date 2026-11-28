@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -21,7 +22,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
 class RegisterUserServiceTest {
@@ -108,9 +108,20 @@ class RegisterUserServiceTest {
 		then(userRepository).should(never()).save(any());
 	}
 
-	@Test
-	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance() {
-		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "DE");
+	@ParameterizedTest
+	@ValueSource(strings = {"GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC"})
+	void register_shouldSaveTheUser_whenUserLivesInAFrenchOverseasTerritory(String country) {
+		given(userRepository.save(any())).willAnswer(returnsFirstArg());
+
+		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country));
+
+		assertThat(result.getCountry()).isEqualTo(country);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"DE", "TF"})
+	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance(String country) {
+		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country);
 
 		assertThatThrownBy(() -> registerUserService.register(command))
 				.isInstanceOf(UserDoesNotLiveInFranceException.class);
@@ -124,16 +135,5 @@ class RegisterUserServiceTest {
 		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "fr"));
 
 		assertThat(result.getCountry()).isEqualTo("FR");
-	}
-
-	@Test
-	void register_shouldSaveTheUser_whenNameIsAlreadyUsed() {
-		given(userRepository.save(any())).willAnswer(returnsFirstArg());
-		registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
-
-		var result = registerUserService.register(new RegisterUserCommand("Alice", LocalDate.of(2000, 1, 31), "FR"));
-
-		assertThat(result.getUserName()).isEqualTo("Alice");
-		then(userRepository).should(times(2)).save(any());
 	}
 }

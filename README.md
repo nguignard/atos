@@ -2,12 +2,21 @@
 
 [![CI](https://github.com/nguignard/atos/actions/workflows/ci.yml/badge.svg)](https://github.com/nguignard/atos/actions/workflows/ci.yml)
 
-A Spring Boot API to register users.
+A Spring Boot API with two services: register a user, and display the details of a registered user.
 Java 25, Spring Boot 4.2, Maven.
+
+## Get the code
+
+```sh
+git clone https://github.com/nguignard/atos.git
+cd atos
+```
 
 ## Build
 
-You need JDK 25. The Maven wrapper downloads Maven.
+You need JDK 25, for example [Temurin 25](https://adoptium.net).
+`java -version` must show version 25.
+The Maven wrapper downloads Maven.
 
 ```sh
 ./mvnw verify
@@ -34,7 +43,6 @@ The database is H2, in memory: there is nothing to install, and the data is lost
 3. Run the collection: click … next to the collection, then Run collection. Each request has a description and its own tests.
    Do not run it with Postman Flows: the requests share the variable `userId`, and a flow does not pass it on.
 
-Run the collection on a fresh start of the app: restart the app before you run it again.
 With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
 
 ### URLs
@@ -42,19 +50,24 @@ With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `
 | Method | URL | Action | Answers |
 |---|---|---|---|
 | GET | `/actuator/health` | Check that the app runs | 200 |
-| POST | `/api/users` | Register a user | 201, 400, 422 |
-| GET | `/api/users/{id}` | Read a user | 200, 400, 404 |
+| POST | `/api/users` | Register a user | 201, 400, 415, 422, 500 |
+| GET | `/api/users/{id}` | Read a user | 200, 400, 404, 500 |
+
+Health is a technical endpoint, not a business service.
 
 ### Who can register
 
 A user has a user name, a birthdate and a country of residence. The three fields are required.
+The user name has 200 characters at most, spaces included. The app removes the spaces around it.
 Two users can have the same name.
 
 - The birthdate uses the format `yyyy-MM-dd`, and it must be in the past.
 - The country is an ISO 3166-1 alpha-2 code, like `FR`. The app accepts `fr` and saves `FR`.
-- Only adults who live in France can register. An adult is 18 or more, on the date of Paris.
+- Only adults who live in France can register: `FR` or an inhabited overseas territory (GP, MQ, GF, RE, YT, PM, BL, MF, WF, PF, NC).
+- An adult is 18 or more, on the date of Paris.
 
 A user can also give a phone number and a gender. These two fields are optional: without them, the answer shows `null`.
+Leave an optional field out, or send null. An empty string gives 400.
 
 - The phone number uses the E.164 format: `+`, then the country code and the number, up to 15 digits, like `+33612345678`.
   Dots between the digits are allowed: the app saves `+33.6.12.34.56.78` as `+33612345678`.
@@ -63,8 +76,9 @@ A user can also give a phone number and a gender. These two fields are optional:
 | Case | Answer |
 |---|---|
 | A field is missing or not valid | 400, with the field and the reason |
+| The id is not a number of 1 or more | 400, field `id` |
 | The user is under 18 | 422, `User must be an adult` |
-| The country is not `FR` | 422, `User must live in France` |
+| The country is not in France | 422, `User must live in France` |
 
 Errors use the Problem Details format (RFC 9457).
 The contract is `src/main/resources/openapi/users-api.yaml`.
@@ -72,7 +86,26 @@ The contract is `src/main/resources/openapi/users-api.yaml`.
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
 
-<sub>Without Postman: `curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}'`</sub>
+With the `dev` profile, the H2 console is at `http://localhost:8080/h2-console`.
+Use the JDBC URL `jdbc:h2:mem:users`, the user `sa` and no password.
+
+### Without Postman (bash)
+
+```sh
+curl -i -X POST http://localhost:8080/api/users -H "Content-Type: application/json" -d '{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}'
+```
+
+The answer is 201, with the header `Location: /api/users/1`:
+
+```json
+{"id":1,"userName":"alice","birthdate":"2000-01-31","country":"FR","phoneNumber":null,"gender":null}
+```
+
+Then read the user:
+
+```sh
+curl -i http://localhost:8080/api/users/1
+```
 
 ## Security
 
@@ -89,10 +122,16 @@ Last check: 2026-11-27.
 
 ## Logs
 
-Each call to the API writes one log line. An aspect (AOP) writes it, not the controllers.
+An aspect (AOP) writes the log lines, not the controllers.
 The line gives the route, the HTTP status, the time in ms, the id and the names of the fields sent.
 It never gives a value: no personal data in the logs.
-A refused call (400, 404, 422, 500) also gets its line.
+The spec asks to log inputs and outputs: we log their references, not their values (GDPR).
+The values are in the database, found by id.
+
+One line per call; a call refused by the service (404, 422, 500) writes two: the cause, then the status.
+A bad input (400) never reaches the controller: it writes one line, with the status.
+Calls outside the routes of the API (unknown URL, 405) have no line.
+The time runs from the controller call; a call refused before the controller shows the time of the error answer.
 All the lines of one call share the same trace id.
 
 The console shows text:

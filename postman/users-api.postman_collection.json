@@ -1,7 +1,7 @@
 {
 	"info": {
 		"name": "users-api",
-		"description": "Requests for the users API. Run them in order, on a fresh start of the app.",
+		"description": "Requests for the users API. Run them in order: some requests use the id saved by an earlier one.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -48,7 +48,7 @@
 							"pm.test('201 with the trimmed name', () => {",
 							"    pm.response.to.have.status(201);",
 							"    pm.expect(pm.response.json().userName).to.eql('alice');",
-							"    pm.response.to.have.header('Location');",
+							"    pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/users\\/\\d+$/);",
 							"});",
 							"pm.collectionVariables.set('userId', pm.response.json().id);"
 						]
@@ -68,7 +68,7 @@
 					"raw": "{\"userName\": \"  alice  \", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "Registers a user. The user name is required, 50 characters at most. The app removes the spaces around it. The birthdate (yyyy-MM-dd, in the past) and the country (ISO code, like FR) are required too. Answer: 201 with the header Location: /api/users/{id}. This request saves the id in the variable userId."
+				"description": "Registers a user. The user name is required, 200 characters at most, spaces included. The app removes the spaces around it. The birthdate (yyyy-MM-dd, in the past) and the country (ISO code, like FR) are required too. Answer: 201 with the header Location: /api/users/{id}. This request saves the id in the variable userId."
 			}
 		},
 		{
@@ -90,7 +90,7 @@
 			"request": {
 				"method": "GET",
 				"url": "{{baseUrl}}/api/users/{{userId}}",
-				"description": "Reads the user registered by the first request, with the id saved in userId. The phone number and the gender are optional: without them, the answer shows null."
+				"description": "Reads the user registered by the request Register a user - 201, with the id saved in userId. The phone number and the gender are optional: without them, the answer shows null."
 			}
 		},
 		{
@@ -112,7 +112,29 @@
 			"request": {
 				"method": "GET",
 				"url": "{{baseUrl}}/api/users/999999",
-				"description": "No user has this id. Errors use the Problem Details format (RFC 9457). An id that is not a number of 1 or more gives 400."
+				"description": "No user has this id. Errors use the Problem Details format (RFC 9457)."
+			}
+		},
+		{
+			"name": "Read a user with a bad id - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'id', message: 'must be a positive integer'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"url": "{{baseUrl}}/api/users/abc",
+				"description": "The id must be a number of 1 or more. abc gives 400, with the field id."
 			}
 		},
 		{
@@ -208,7 +230,103 @@
 					"raw": "{\"userName\": \"carol\", \"birthdate\": \"31/01/2000\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "The birthdate uses the format yyyy-MM-dd. A date in the future gives 400 too, with the message: must be in the past."
+				"description": "The birthdate uses the format yyyy-MM-dd."
+			}
+		},
+		{
+			"name": "Register a birthdate in the future - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'birthdate', message: 'must be in the past'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2999-01-01\", \"country\": \"FR\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The birthdate must be in the past. The date is far in the future, so the request stays the same every year."
+			}
+		},
+		{
+			"name": "Register without a country - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'country', message: 'is required'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2000-01-31\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "The country is required. A missing field gives 400 with the message is required."
+			}
+		},
+		{
+			"name": "Register an unknown country - 400",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('400 problem with the field', () => {",
+							"    pm.response.to.have.status(400);",
+							"    pm.expect(pm.response.json().errors[0]).to.eql({field: 'country', message: 'must be an ISO 3166-1 alpha-2 country code'});",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2000-01-31\", \"country\": \"XX\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "XX is not an ISO 3166-1 alpha-2 code, so the request is not valid: 400, not 422."
 			}
 		},
 		{
@@ -272,7 +390,39 @@
 					"raw": "{\"userName\": \"carol\", \"birthdate\": \"2000-01-31\", \"country\": \"DE\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "Only French residents can register: the country of residence must be FR. DE is a real country code, so the answer is 422. A code that does not exist, like XX, gives 400."
+				"description": "Only French residents can register: FR or an inhabited overseas territory. DE is a real country code, so the answer is 422."
+			}
+		},
+		{
+			"name": "Register a resident of La Réunion - 201",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('201 with the country RE', () => {",
+							"    pm.response.to.have.status(201);",
+							"    pm.expect(pm.response.json().country).to.eql('RE');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"userName\": \"frank\", \"birthdate\": \"2000-01-31\", \"country\": \"RE\"}"
+				},
+				"url": "{{baseUrl}}/api/users",
+				"description": "La Réunion (RE) is in France: an overseas territory. The app accepts the inhabited overseas territories, like FR."
 			}
 		},
 		{
@@ -402,7 +552,7 @@
 					"raw": "{\"userName\": \"erin\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\", \"gender\": \"male\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "The gender is MALE, FEMALE or OTHER, in upper case. male in lower case gives 400 too."
+				"description": "The gender is MALE, FEMALE or OTHER, in upper case: male in lower case gives 400."
 			}
 		}
 	]
