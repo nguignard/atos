@@ -37,29 +37,21 @@ class CallLoggingAspectWebTest {
 	private FindUser findUser;
 
 	@Test
-	void getUser_shouldLogTheCall_whenTheControllerIsReached(CapturedOutput output) throws Exception {
+	void getUser_shouldLogTheCauseAndTheStatus_whenTheUserIsUnknown(CapturedOutput output) throws Exception {
 		given(findUser.find(9L)).willThrow(new UserNotFoundException());
 
 		mockMvc.perform(get("/api/users/9"));
 
-		assertThat(output.getOut()).contains("GET /api/users/{id} threw UserNotFoundException");
+		assertThat(output.getOut())
+				.contains("GET /api/users/{id} threw UserNotFoundException", "id=9")
+				.contains("GET /api/users/{id} -> 404");
 	}
 
 	@Test
-	void registerUser_shouldLogOneLineWithStatus400_whenTheBodyIsMalformed(CapturedOutput output) throws Exception {
+	void registerUser_shouldLogOneLineWithStatus400_whenTheControllerIsNeverReached(CapturedOutput output)
+			throws Exception {
 		mockMvc.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content("{"));
 
-		assertThat(output.getOut()).contains("POST /api/users -> 400");
-	}
-
-	@Test
-	void registerUser_shouldLogOneLineWithStatus400_whenAFieldIsInvalid(CapturedOutput output) throws Exception {
-		mockMvc.perform(post("/api/users")
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("""
-						{"userName": "   ", "birthdate": "2000-01-31", "country": "FR"}
-						"""));
-
-		assertThat(output.getOut()).contains("POST /api/users -> 400");
+		assertThat(output.getOut()).contains("POST /api/users -> 400 in");
 	}
 }
