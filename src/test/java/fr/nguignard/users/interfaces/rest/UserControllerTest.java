@@ -28,6 +28,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -45,6 +47,7 @@ class UserControllerTest {
 	private static final String BIRTHDATE = "2000-01-31";
 	private static final String COUNTRY = "FR";
 	private static final int USER_NAME_MAX = 200;
+	private static final String TRAP = "<script>trap</script>";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -145,6 +148,16 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.errors[0].message").value(message));
 
 		then(registerUser).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void registerUser_shouldNotEchoTheValue_whenAFieldIsInvalid() throws Exception {
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body("alice", BIRTHDATE, TRAP)))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(content().string(not(containsString(TRAP))));
 	}
 
 	@Test
