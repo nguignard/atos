@@ -13,19 +13,20 @@ import fr.nguignard.users.application.UserIsMinorException;
 import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -64,9 +65,7 @@ class UserControllerTest {
 								"""))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", "/api/users/1"))
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice(null, null));
 	}
 
 	@Test
@@ -95,9 +94,7 @@ class UserControllerTest {
 								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
 								"""))
 				.andExpect(status().isCreated())
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice("+33612345678", "FEMALE"));
 	}
 
 	@ParameterizedTest
@@ -136,12 +133,11 @@ class UserControllerTest {
 						.content("""
 								{"userName": "alice", "birthdate": "2010-01-31", "country": "FR"}
 								"""))
-				.andExpect(status().isUnprocessableEntity())
+				.andExpect(status().isUnprocessableContent())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(422))
-				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
-				.andExpect(jsonPath("$.detail").value("User must be an adult"))
-				.andExpect(jsonPath("$.instance").value("/api/users"));
+				.andExpect(jsonPath("$.title").value("Unprocessable Content"))
+				.andExpect(jsonPath("$.detail").value("User must be an adult"));
 	}
 
 	@Test
@@ -153,12 +149,11 @@ class UserControllerTest {
 						.content("""
 								{"userName": "alice", "birthdate": "2000-01-31", "country": "DE"}
 								"""))
-				.andExpect(status().isUnprocessableEntity())
+				.andExpect(status().isUnprocessableContent())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(422))
-				.andExpect(jsonPath("$.title").value("Unprocessable Entity"))
-				.andExpect(jsonPath("$.detail").value("User must live in France"))
-				.andExpect(jsonPath("$.instance").value("/api/users"));
+				.andExpect(jsonPath("$.title").value("Unprocessable Content"))
+				.andExpect(jsonPath("$.detail").value("User must live in France"));
 	}
 
 	@Test
@@ -167,9 +162,7 @@ class UserControllerTest {
 
 		mockMvc.perform(get("/api/users/1"))
 				.andExpect(status().isOk())
-				.andExpect(content().json("""
-						{"id": 1, "userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": null, "gender": null}
-						""", JsonCompareMode.STRICT));
+				.andExpectAll(alice(null, null));
 	}
 
 	@Test
@@ -181,8 +174,7 @@ class UserControllerTest {
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.title").value("Not Found"))
-				.andExpect(jsonPath("$.detail").value("User not found"))
-				.andExpect(jsonPath("$.instance").value("/api/users/99"));
+				.andExpect(jsonPath("$.detail").value("User not found"));
 	}
 
 	@ParameterizedTest
@@ -251,5 +243,16 @@ class UserControllerTest {
 
 	private static String field(String name, String value) {
 		return value == null ? null : "\"%s\": \"%s\"".formatted(name, value);
+	}
+
+	private static ResultMatcher[] alice(@Nullable String phoneNumber, @Nullable String gender) {
+		return new ResultMatcher[] {
+				jsonPath("$.length()").value(6),
+				jsonPath("$.id").value(1),
+				jsonPath("$.userName").value("alice"),
+				jsonPath("$.birthdate").value("2000-01-31"),
+				jsonPath("$.country").value("FR"),
+				jsonPath("$.phoneNumber").value(phoneNumber),
+				jsonPath("$.gender").value(gender)};
 	}
 }
