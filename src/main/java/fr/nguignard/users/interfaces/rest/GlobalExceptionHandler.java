@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import tools.jackson.databind.DatabindException;
@@ -39,6 +40,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static final String PHONE_NUMBER = "phoneNumber";
 	private static final String INVALID_CONTENT = "Invalid request content.";
 	private static final String POSITIVE_INTEGER = "must be a positive integer";
+	private static final String ERROR_ID = "errorId";
 
 	static final String NOT_E164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
 			+ " like +33612345678 or +33.6.12.34.56.78";
@@ -150,7 +152,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(Exception.class)
 	ProblemDetail handleUnexpected(Exception exception) {
-		logger.error("Unexpected error", exception);
-		return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+		var errorId = UUID.randomUUID().toString();
+		logger.error("Unexpected error " + errorId, withoutMessage(exception));
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+		problem.setProperty(ERROR_ID, errorId);
+		return problem;
+	}
+
+	// The message of an exception can hold personal data.
+	private static Throwable withoutMessage(Throwable exception) {
+		var cause = exception.getCause() == null ? null : withoutMessage(exception.getCause());
+		var copy = new MessagelessException(exception.getClass().getName(), cause);
+		copy.setStackTrace(exception.getStackTrace());
+		return copy;
+	}
+
+	private static final class MessagelessException extends RuntimeException {
+
+		private MessagelessException(String type, Throwable cause) {
+			super(type, cause);
+		}
 	}
 }

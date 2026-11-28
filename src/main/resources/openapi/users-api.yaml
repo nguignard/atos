@@ -199,7 +199,11 @@ components:
           nullable: true
           example: '+33612345678'
         gender:
-          $ref: '#/components/schemas/Gender'
+          # OpenAPI 3.0 ignores nullable next to a bare $ref: allOf keeps it.
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+          nullable: true
+          description: null when not given.
 
     Gender:
       type: string
@@ -210,6 +214,10 @@ components:
       type: object
       required: [title, status]
       properties:
+        type:
+          type: string
+          format: uri
+          default: about:blank
         title:
           type: string
           example: Bad Request
@@ -220,10 +228,19 @@ components:
         detail:
           type: string
           example: Invalid request content.
+        instance:
+          type: string
+          format: uri-reference
+          example: /api/users/1
         errors:
           type: array
           items:
             $ref: '#/components/schemas/FieldError'
+        errorId:
+          type: string
+          format: uuid
+          description: Only on a 500. The same id is in the log line of the error.
+          example: e6bc70b9-f1ad-4955-ab72-05e06e92f76c
 
     FieldError:
       type: object
