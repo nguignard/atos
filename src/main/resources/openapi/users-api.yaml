@@ -214,10 +214,6 @@ components:
       type: object
       required: [title, status]
       properties:
-        type:
-          type: string
-          format: uri
-          default: about:blank
         title:
           type: string
           example: Bad Request
@@ -228,10 +224,6 @@ components:
         detail:
           type: string
           example: Invalid request content.
-        instance:
-          type: string
-          format: uri-reference
-          example: /api/users/1
         errors:
           type: array
           items:
