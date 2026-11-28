@@ -1,11 +1,13 @@
 package fr.nguignard.users.interfaces.rest;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -18,6 +20,7 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.method.HandlerMethod;
 
 // One line per call with references only (route, status, id, field names), never a value:
 // no personal data (GDPR) and no text from the client (log forging).
@@ -43,12 +46,28 @@ class CallLoggingAspect {
 		}
 	}
 
-	private static String line(ProceedingJoinPoint call, String outcome, long start, String id) {
-		return route(call) + outcome + " in " + millisSince(start) + " ms" + id + fields(call) + " (" + handler(call) + ")";
+	// Every refused call goes through Spring's exception resolver, even a malformed input (400)
+	// that never reaches the controller. The advice's own handleException is final: no proxy can wrap it.
+	@Around("execution(* org.springframework.web.servlet.HandlerExceptionResolver.resolveException(..))"
+			+ " && target(org.springframework.web.servlet.handler.HandlerExceptionResolverComposite)")
+	public Object logRefusedCall(ProceedingJoinPoint resolution) throws Throwable {
+		var start = System.nanoTime();
+		var result = resolution.proceed();
+		if (resolution.getArgs()[1] instanceof HttpServletResponse response
+				&& resolution.getArgs()[2] instanceof HandlerMethod handler) {
+			log.info(route(handler.getMethod()) + " -> " + response.getStatus() + " in " + millisSince(start) + " ms ("
+					+ handler.getBeanType().getSimpleName() + "." + handler.getMethod().getName() + ")");
+		}
+		return result;
 	}
 
-	private static String route(ProceedingJoinPoint call) {
-		var mapping = AnnotatedElementUtils.findMergedAnnotation(signature(call).getMethod(), RequestMapping.class);
+	private static String line(ProceedingJoinPoint call, String outcome, long start, String id) {
+		return route(signature(call).getMethod()) + outcome + " in " + millisSince(start) + " ms" + id + fields(call)
+				+ " (" + handler(call) + ")";
+	}
+
+	private static String route(Method method) {
+		var mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
 		return Optional.ofNullable(mapping)
 				.map(found -> String.join(",", Arrays.stream(found.method()).map(Enum::name).toList())
 						+ " " + String.join(",", found.path()))
