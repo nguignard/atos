@@ -1,66 +1,104 @@
 # Technical choices
 
-Each row is one topic.
-The reason gives the risk we avoid or the gain we get, in one short sentence.
+One table per layer, then the choices across the layers, then how we read the rules of the spec.
+Each row: the subject and our choice, the option we rejected, and why.
 
-## Versions
+## Layer <code>interfaces.rest</code>: HTTP only
+
+**Controller, mapper, error handler, log aspect.** The controller implements the generated interface and only calls a use case. The HTTP details stay out of the business code. Rejected: logic in the controller.
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>Java</b></td><td  style="vertical-align: top;"><ul><li>Java 25 (LTS)</li></ul></td><td  style="vertical-align: top;"><ul><li>Java 21</li></ul></td><td  style="vertical-align: top;"><ul><li>Java 25 will be used for its features and its security fixes: it is the latest long-term support version.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Spring Boot</b></td><td  style="vertical-align: top;"><ul><li>Spring Boot 4.2, the latest stable version</li></ul></td><td  style="vertical-align: top;"><ul><li>Stay on Spring Boot 3.5 and patch the versions in the pom</li></ul></td><td  style="vertical-align: top;"><ul><li>A supported version keeps getting security fixes. Spring Boot 3.5 gets none for free any more.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>OpenAPI</li></ul></td><td style="vertical-align: top;"><ul><li>Code first</li></ul></td><td style="vertical-align: top;"><ul><li>Contract first: the OpenAPI file is the source</li><li>Single source of truth: the build fails if the code drifts from the contract.</li><li>It generates the server code, the clients and a live documentation.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>DTO</li></ul></td><td style="vertical-align: top;"><ul><li>The entities in the whole API</li></ul></td><td style="vertical-align: top;"><ul><li>API models: DTOs generated from the contract</li><li>The API shows only the fields it needs (security).</li><li>The database can change without breaking the clients.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>MapStruct</li></ul></td><td style="vertical-align: top;"><ul><li>Mapping written by hand</li></ul></td><td style="vertical-align: top;"><ul><li>Mapper: MapStruct, in the controller</li><li>Fail fast: the build fails if a field is not mapped.</li><li>Less code to write and to test.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Problem Details</li></ul></td><td style="vertical-align: top;"><ul><li>A home-made error format</li></ul></td><td style="vertical-align: top;"><ul><li>Errors: Problem Details (RFC 9457)</li><li>A standard that clients and tools know.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Problem Details fields</li></ul></td><td style="vertical-align: top;"><ul><li>Fill them in the error handler</li></ul></td><td style="vertical-align: top;"><ul><li>Error fields: no <code>type</code> and no <code>instance</code>, as Spring 7 does</li><li>KISS: the RFC makes them optional, and they tell the client nothing new.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Locale</li></ul></td><td style="vertical-align: top;"><ul><li>The language of the machine</li></ul></td><td style="vertical-align: top;"><ul><li>Error messages: English, with a fixed locale</li><li>The same answer on every machine.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>AOP</li></ul></td><td style="vertical-align: top;"><ul><li>A log call in each controller</li></ul></td><td style="vertical-align: top;"><ul><li>Log line: one per call, written by an aspect (AOP)</li><li>The controllers keep no log code.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Log content</li></ul></td><td style="vertical-align: top;"><ul><li>The values, masked with ***</li></ul></td><td style="vertical-align: top;"><ul><li>Log content: references only (route, status, time, id, field names, type of an error)</li><li>No personal data in the logs (GDPR).</li><li>No text from the client (log forging).</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>HandlerExceptionResolver</li></ul></td><td style="vertical-align: top;"><ul><li>An aspect on the controllers only</li></ul></td><td style="vertical-align: top;"><ul><li>Refused calls: the aspect also wraps the Spring exception resolver</li><li>A bad input (400) never reaches the controller, so it would have no line.</li></ul></td></tr>
+</table>
+
+## Layer <code>application</code>: the use cases
+
+**Services, commands, business exceptions.** Business rules, normalization and transactions live in one place, easy to test. Rejected: rules spread in the controller and the entity.
+
+<table>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>Service</li></ul></td><td style="vertical-align: top;"><ul><li>Checks in the controller or the constructor</li></ul></td><td style="vertical-align: top;"><ul><li>Business rules: in the service</li><li>The rules need the clock and the country: the service has them.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Entity</li></ul></td><td style="vertical-align: top;"><ul><li>A record of the application layer</li></ul></td><td style="vertical-align: top;"><ul><li>Between service and controller: the entity, mapped to the DTO in the controller</li><li>YAGNI: the mapper already keeps the entity out of the API.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Clock</li></ul></td><td style="vertical-align: top;"><ul><li><code>LocalDate.now()</code> in the service</li></ul></td><td style="vertical-align: top;"><ul><li>Time: a <code>Clock</code> given to the service, zone Europe/Paris</li><li>Testable, and right for France whatever the time zone of the server.</li></ul></td></tr>
+</table>
+
+## Layer <code>domain</code>: the entity and its repository
+
+**The JPA entity is the domain model (light DDD).** YAGNI: a second model would only copy the first one. Rejected: a pure Java domain with its own mapping layer.
+
+<table>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>Bean Validation</li></ul></td><td style="vertical-align: top;"><ul><li>Checks in the constructor</li></ul></td><td style="vertical-align: top;"><ul><li>Invariants: Bean Validation annotations on the entity</li><li>One place: bad data cannot reach the database.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Spring Data JPA</li></ul></td><td style="vertical-align: top;"><ul><li>The Criteria API</li><li>SQL written by hand</li></ul></td><td style="vertical-align: top;"><ul><li>Repository: Spring Data</li><li>Spring Data binds the parameters, so no SQL injection; the Criteria API only if we need dynamic queries (YAGNI).</li></ul></td></tr>
 </table>
 
 ## Database
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>H2</b></td><td  style="vertical-align: top;"><ul><li>H2, in memory</li><li>The H2 console only in the <code>dev</code> profile</li></ul></td><td  style="vertical-align: top;"><ul><li>PostgreSQL in Docker</li><li>The console always on</li></ul></td><td  style="vertical-align: top;"><ul><li>Nothing to install for the reader, as the spec asks.</li><li>Security by default: the console gives full access to the data.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Liquibase</b></td><td  style="vertical-align: top;"><ul><li>Liquibase makes the schema, Hibernate only checks it</li><li>Changelogs in YAML</li></ul></td><td  style="vertical-align: top;"><ul><li>Hibernate creates the tables</li><li>XML or SQL</li></ul></td><td  style="vertical-align: top;"><ul><li>The schema is versioned and the same everywhere. The app fails fast if the entities do not match.</li><li>Short and easy to read.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>JPA</b></td><td  style="vertical-align: top;"><ul><li><code>open-in-view</code> off</li></ul></td><td  style="vertical-align: top;"><ul><li>The Spring Boot default (on)</li></ul></td><td  style="vertical-align: top;"><ul><li>The service does all the database work: the controller cannot start hidden SQL queries (lazy loading) after the transaction.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>H2</li></ul></td><td style="vertical-align: top;"><ul><li>PostgreSQL in Docker</li><li>The H2 console always on</li></ul></td><td style="vertical-align: top;"><ul><li>H2, in memory</li><li>Nothing to install for the reader, as the spec asks.</li><li>The console only in the <code>dev</code> profile: it gives full access to the data (security by default).</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Liquibase</li></ul></td><td style="vertical-align: top;"><ul><li>Hibernate creates the tables</li><li>Changelogs in XML or SQL</li></ul></td><td style="vertical-align: top;"><ul><li>Liquibase: it makes the schema, Hibernate only checks it</li><li>The schema is versioned and the same everywhere.</li><li>The app fails fast if the entities do not match.</li><li>Changelogs in YAML: short and easy to read.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>JPA</li></ul></td><td style="vertical-align: top;"><ul><li>The Spring Boot default (on)</li></ul></td><td style="vertical-align: top;"><ul><li>JPA: <code>open-in-view</code> off</li><li>The controller cannot lazy load entities after the transaction.</li></ul></td></tr>
 </table>
 
-## API
+## Versions
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>Contract</b></td><td  style="vertical-align: top;"><ul><li>Contract first: the OpenAPI file is the source</li></ul></td><td  style="vertical-align: top;"><ul><li>Code first</li></ul></td><td  style="vertical-align: top;"><ul><li>An OpenAPI contract is fast to read, and it can generate the code of the server and of the clients, and a live documentation. Single source of truth: the build fails if the code drifts from the contract.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Errors</b></td><td  style="vertical-align: top;"><ul><li>The Problem Details format (RFC 9457)</li><li>No <code>type</code> and no <code>instance</code>, as Spring 7 does</li><li>Messages in English, with a fixed locale</li></ul></td><td  style="vertical-align: top;"><ul><li>A home-made error format</li><li>Fill them in the error handler</li><li>The language of the machine</li></ul></td><td  style="vertical-align: top;"><ul><li>A standard that clients and tools know.</li><li>KISS: the RFC makes them optional, and they tell the client nothing new.</li><li>The same answer on every machine.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>Java 25 (LTS)</li></ul></td><td style="vertical-align: top;"><ul><li>Java 21</li></ul></td><td style="vertical-align: top;"><ul><li>The latest long-term support version: security fixes for years.</li><li>Modern features of the language.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Spring Boot 4.2</li></ul></td><td style="vertical-align: top;"><ul><li>Stay on Spring Boot 3.5 and patch the versions in the pom</li></ul></td><td style="vertical-align: top;"><ul><li>Spring Boot 4.2, the latest stable version</li><li>A supported version keeps getting security fixes.</li></ul></td></tr>
 </table>
 
-## Rules of the spec
+## Logs and tracing
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>400 or 422</b></td><td  style="vertical-align: top;"><ul><li>A badly written request gives 400. A refused user gives 422</li></ul></td><td  style="vertical-align: top;"><ul><li>400 for both</li></ul></td><td  style="vertical-align: top;"><ul><li>The client knows if it must fix its request or if the user is refused.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Adult</b></td><td  style="vertical-align: top;"><ul><li>18 years or more on the date of Paris, with a <code>Clock</code> given to the service</li><li>A birthdate in the future gives 400 (<code>@Past</code>)</li></ul></td><td  style="vertical-align: top;"><ul><li><code>LocalDate.now()</code> in the service</li><li>A check in the service</li></ul></td><td  style="vertical-align: top;"><ul><li>Right for France whatever the time zone of the server, and testable.</li><li>Fail fast, with no code.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>French resident</b></td><td  style="vertical-align: top;"><ul><li>The country of residence is France (<code>FR</code>)</li><li>The country is checked against the real ISO list</li></ul></td><td  style="vertical-align: top;"><ul><li>The nationality</li><li>A pattern with two letters</li></ul></td><td  style="vertical-align: top;"><ul><li>The spec says residents, not citizens.</li><li>A pattern accepts codes that do not exist, like <code>XX</code>.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>One form in the database</b></td><td  style="vertical-align: top;"><ul><li><code>fr</code> becomes <code>FR</code></li><li>Dots are removed from the phone number (E.164)</li></ul></td><td  style="vertical-align: top;"><ul><li>Refuse <code>fr</code> with 400</li><li>Refuse the dots with 400</li></ul></td><td  style="vertical-align: top;"><ul><li>Tolerant with the input, strict with the data.</li><li>Same idea: one clean form in the database.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>User name</b></td><td  style="vertical-align: top;"><ul><li>Two users can have the same name</li></ul></td><td  style="vertical-align: top;"><ul><li>A unique name (409)</li></ul></td><td  style="vertical-align: top;"><ul><li>YAGNI: the PDF does not ask for it.</li></ul></td></tr>
-</table>
-
-## Code
-
-<table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>Mapping</b></td><td  style="vertical-align: top;"><ul><li>MapStruct</li></ul></td><td  style="vertical-align: top;"><ul><li>Mapping written by hand</li></ul></td><td  style="vertical-align: top;"><ul><li>Fail fast: the build fails if a field is not mapped.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Entity</b></td><td  style="vertical-align: top;"><ul><li>The service gives back the entity</li><li>Bean Validation annotations on the entity</li></ul></td><td  style="vertical-align: top;"><ul><li>A record of the application layer</li><li>Checks in the constructor</li></ul></td><td  style="vertical-align: top;"><ul><li>YAGNI: the mapper already keeps the entity out of the API.</li><li>One place for the rules: bad data cannot reach the database.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>Micrometer Tracing</li></ul></td><td style="vertical-align: top;"><ul><li>OpenTelemetry</li></ul></td><td style="vertical-align: top;"><ul><li>Trace id: Micrometer Tracing with Brave</li><li>OpenTelemetry is the standard to export traces, and we export nothing (YAGNI).</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Logback</li></ul></td><td style="vertical-align: top;"><ul><li>JSON everywhere</li></ul></td><td style="vertical-align: top;"><ul><li>Format: text in the console, JSON (ECS) in <code>logs/users-api.log</code></li><li>People read the console, log tools read the file.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Developer log</li></ul></td><td style="vertical-align: top;"><ul><li>A security log and an audit log now</li></ul></td><td style="vertical-align: top;"><ul><li>Other logs: one log for developers</li><li>YAGNI: they can be added on the same principle when needed.</li></ul></td></tr>
 </table>
 
 ## Build, tests and CI
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>Build</b></td><td  style="vertical-align: top;"><ul><li>Maven, with the wrapper</li><li>The build shows the deprecated code we use</li></ul></td><td  style="vertical-align: top;"><ul><li>Gradle</li><li>Only the warnings of the IDE</li></ul></td><td  style="vertical-align: top;"><ul><li>Most Java developers know it, and the version is the same everywhere.</li><li>We fix deprecated code early, before an upgrade breaks it.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Tests</b></td><td  style="vertical-align: top;"><ul><li><code>RestTestClient</code> for the tests over HTTP</li><li><code>jsonPath</code> for the JSON bodies, no JSONassert</li></ul></td><td  style="vertical-align: top;"><ul><li><code>TestRestTemplate</code></li><li><code>content().json(..., STRICT)</code></li></ul></td><td  style="vertical-align: top;"><ul><li><code>TestRestTemplate</code> will be removed.</li><li>One library less (it brought a CVE), and the same strict check.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>CI and coverage</b></td><td  style="vertical-align: top;"><ul><li>GitHub Actions</li><li>JaCoCo, report only</li></ul></td><td  style="vertical-align: top;"><ul><li>GitLab CI</li><li>A coverage limit that blocks the build</li></ul></td><td  style="vertical-align: top;"><ul><li>Fast feedback on each push, next to the code.</li><li>Coverage is a guide, not a goal.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>Maven</li></ul></td><td style="vertical-align: top;"><ul><li>Gradle</li></ul></td><td style="vertical-align: top;"><ul><li>Build: Maven, with the wrapper</li><li>Most Java developers know it, and the version is the same everywhere.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Compiler warnings</li></ul></td><td style="vertical-align: top;"><ul><li>Only the warnings of the IDE</li></ul></td><td style="vertical-align: top;"><ul><li>Deprecations: shown by the build</li><li>We fix deprecated code before an upgrade breaks it.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>RestTestClient</li></ul></td><td style="vertical-align: top;"><ul><li><code>TestRestTemplate</code></li></ul></td><td style="vertical-align: top;"><ul><li>HTTP tests: <code>RestTestClient</code></li><li><code>TestRestTemplate</code> will be removed.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>jsonPath</li></ul></td><td style="vertical-align: top;"><ul><li>JSONassert</li></ul></td><td style="vertical-align: top;"><ul><li>JSON tests: <code>jsonPath</code></li><li>One library less (it brought a CVE), and the same strict check.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>GitHub Actions</li></ul></td><td style="vertical-align: top;"><ul><li>GitLab CI</li></ul></td><td style="vertical-align: top;"><ul><li>CI: GitHub Actions</li><li>Fast feedback on each push, next to the code.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>JaCoCo</li></ul></td><td style="vertical-align: top;"><ul><li>A coverage limit that blocks the build</li></ul></td><td style="vertical-align: top;"><ul><li>Coverage: JaCoCo, report only</li><li>Coverage is a guide, not a goal.</li></ul></td></tr>
 </table>
 
 ## Security
 
 <table>
-<tr><th>Topic</th><th>Choice</th><th>Option we rejected</th><th>Reason</th></tr>
-<tr><td  style="vertical-align: middle;"><b>Check</b></td><td  style="vertical-align: top;"><ul><li>We check the dependencies with OSV.dev, NVD and the alerts of the IDE. Last check: 2026-11-27</li></ul></td><td  style="vertical-align: top;"><ul><li>One source only</li></ul></td><td  style="vertical-align: top;"><ul><li>One source can be late. The date says when the check was true.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Fixed</b></td><td  style="vertical-align: top;"><ul><li>Tomcat 11.0.29, set in the pom</li></ul></td><td  style="vertical-align: top;"><ul><li>The Tomcat of Spring Boot 4.2.0</li></ul></td><td  style="vertical-align: top;"><ul><li>Tomcat faces the network: its holes are closed now.</li></ul></td></tr>
-<tr><td  style="vertical-align: middle;"><b>Kept</b></td><td  style="vertical-align: top;"><ul><li>Tomcat CVE-2026-133325</li><li>Jackson CVE-2026-110879</li><li>Hibernate Validator CVE-2026-93879</li></ul></td><td  style="vertical-align: top;"><ul><li>Wait for a fix (none exists yet)</li><li>Wait for a fix (none exists yet)</li><li>Wait for a fix (none exists yet)</li></ul></td><td  style="vertical-align: top;"><ul><li>Not used here: no Tomcat cluster.</li><li>Not used here: the JSON never carries a class name.</li><li>Not used here: our messages are fixed texts.</li></ul></td></tr>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>OSV.dev, NVD</li></ul></td><td style="vertical-align: top;"><ul><li>One source only</li></ul></td><td style="vertical-align: top;"><ul><li>Check: OSV.dev, NVD and the alerts of the IDE (last check 2026-11-27)</li><li>One source can be late. The date says when the check was true.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Tomcat 11.0.29</li></ul></td><td style="vertical-align: top;"><ul><li>The Tomcat of Spring Boot 4.2.0</li></ul></td><td style="vertical-align: top;"><ul><li>Tomcat: 11.0.29, set in the pom</li><li>Tomcat faces the network: its holes are closed now.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>CVE-2026-133325</li></ul></td><td style="vertical-align: top;"><ul><li>Wait for a fix (none exists yet)</li></ul></td><td style="vertical-align: top;"><ul><li>Kept: Tomcat CVE-2026-133325</li><li>Not used here: no Tomcat cluster.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>CVE-2026-110879</li></ul></td><td style="vertical-align: top;"><ul><li>Wait for a fix (none exists yet)</li></ul></td><td style="vertical-align: top;"><ul><li>Kept: Jackson CVE-2026-110879</li><li>Not used here: the JSON never carries a class name.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>CVE-2026-93879</li></ul></td><td style="vertical-align: top;"><ul><li>Wait for a fix (none exists yet)</li></ul></td><td style="vertical-align: top;"><ul><li>Kept: Hibernate Validator CVE-2026-93879</li><li>Not used here: our messages are fixed texts.</li></ul></td></tr>
+</table>
+
+## Rules of the spec
+
+<table>
+<tr><th>Technical choice</th><th>Rejected option</th><th>Reasons and secondary choices</th></tr>
+<tr><td style="vertical-align: top;"><ul><li>400 / 422</li></ul></td><td style="vertical-align: top;"><ul><li>400 for both</li></ul></td><td style="vertical-align: top;"><ul><li>400 or 422: a badly written request gives 400, a refused user gives 422</li><li>The client knows if it must fix its request or if the user is refused.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Adult</li></ul></td><td style="vertical-align: top;"><ul><li>The date of the server</li></ul></td><td style="vertical-align: top;"><ul><li>Adult: 18 years or more on the date of Paris</li><li>Right for France whatever the time zone of the server.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li><code>@Past</code></li></ul></td><td style="vertical-align: top;"><ul><li>A check in the service</li></ul></td><td style="vertical-align: top;"><ul><li>Birthdate in the future: 400 (<code>@Past</code>)</li><li>Fail fast, with no code.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Residence</li></ul></td><td style="vertical-align: top;"><ul><li>The nationality</li></ul></td><td style="vertical-align: top;"><ul><li>French resident: the country of residence is France (<code>FR</code>)</li><li>The spec says residents, not citizens.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>ISO 3166</li></ul></td><td style="vertical-align: top;"><ul><li>A pattern with two letters</li></ul></td><td style="vertical-align: top;"><ul><li>Country: checked against the real ISO list</li><li>A pattern accepts codes that do not exist, like <code>XX</code>.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>Normalization</li></ul></td><td style="vertical-align: top;"><ul><li>Refuse <code>fr</code> or the dots with 400</li></ul></td><td style="vertical-align: top;"><ul><li>Normalization: the service stores one form (<code>fr</code> becomes <code>FR</code>, no dots in the phone number, name trimmed)</li><li>Tolerant with the input, strict with the data.</li></ul></td></tr>
+<tr><td style="vertical-align: top;"><ul><li>User name</li></ul></td><td style="vertical-align: top;"><ul><li>A unique name (409)</li></ul></td><td style="vertical-align: top;"><ul><li>User name: two users can have the same name</li><li>YAGNI: the PDF does not ask for it.</li></ul></td></tr>
 </table>
