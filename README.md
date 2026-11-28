@@ -71,6 +71,7 @@ Leave an optional field out, or send null. An empty string gives 400.
 
 - The phone number uses the E.164 format: `+`, then the country code and the number, up to 15 digits, like `+33612345678`.
   Dots between the digits are allowed: the app saves `+33.6.12.34.56.78` as `+33612345678`.
+  The phone number is stored in strict E.164.
 - The gender is `MALE`, `FEMALE` or `OTHER`, in upper case.
 
 | Case | Answer |
@@ -85,6 +86,15 @@ The contract is `src/main/resources/openapi/users-api.yaml`.
 
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
+Bob has all the fields:
+
+```sh
+curl -i http://localhost:8080/api/users/2
+```
+
+```json
+{"id":2,"userName":"bob","birthdate":"1985-09-23","country":"FR","phoneNumber":"+33612345678","gender":"MALE"}
+```
 
 With the `dev` profile, the H2 console is at `http://localhost:8080/h2-console`.
 Use the JDBC URL `jdbc:h2:mem:users`, the user `sa` and no password.
@@ -152,3 +162,7 @@ Coverage (JaCoCo, generated code excluded): instructions 99.9%, branches 86.3%, 
 
 
 [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains the technical choices.
+
+## License
+
+No license: all rights reserved. The code is shared for review.
