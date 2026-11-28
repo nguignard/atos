@@ -2,6 +2,7 @@ package fr.nguignard.users.interfaces.rest;
 
 import java.time.LocalDate;
 
+import fr.nguignard.users.application.UserNotFoundException;
 import fr.nguignard.users.interfaces.rest.model.Gender;
 import fr.nguignard.users.interfaces.rest.model.UserCreationRequest;
 import fr.nguignard.users.interfaces.rest.model.UserResponse;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ExtendWith(OutputCaptureExtension.class)
 class CallLoggingAspectTest {
@@ -61,6 +63,24 @@ class CallLoggingAspectTest {
 				.doesNotContain("bob");
 	}
 
+	@Test
+	void logCall_shouldLogTheExceptionAndDuration_whenTheControllerThrows(CapturedOutput output) {
+		assertThatThrownBy(() -> controller.find(9L)).isInstanceOf(UserNotFoundException.class);
+
+		assertThat(lineOf(output, "SampleController.find"))
+				.contains("id=9", "UserNotFoundException")
+				.containsPattern(" in \\d+ ms");
+	}
+
+	@Test
+	void logCall_shouldNotLogTheExceptionMessage_whenItMayHoldPersonalData(CapturedOutput output) {
+		assertThatThrownBy(() -> controller.fail()).isInstanceOf(IllegalStateException.class);
+
+		assertThat(lineOf(output, "SampleController.fail"))
+				.contains("IllegalStateException")
+				.doesNotContain("alice");
+	}
+
 	private static String lineOf(CapturedOutput output, String call) {
 		return output.getOut().lines()
 				.filter(line -> line.contains(call))
@@ -91,6 +111,14 @@ class CallLoggingAspectTest {
 
 		public ResponseEntity<UserResponse> getUser(Long id) {
 			return ResponseEntity.ok(new UserResponse(id, "bob", LocalDate.of(1990, 5, 2), "FR"));
+		}
+
+		public ResponseEntity<UserResponse> find(Long id) {
+			throw new UserNotFoundException();
+		}
+
+		public void fail() {
+			throw new IllegalStateException("alice is not allowed");
 		}
 	}
 }

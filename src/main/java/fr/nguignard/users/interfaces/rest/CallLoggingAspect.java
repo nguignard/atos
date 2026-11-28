@@ -30,14 +30,25 @@ class CallLoggingAspect {
 	@Around("@within(org.springframework.web.bind.annotation.RestController)")
 	public Object logCall(ProceedingJoinPoint call) throws Throwable {
 		var start = System.nanoTime();
-		var result = call.proceed();
-		var duration = Duration.ofNanos(System.nanoTime() - start);
-		log.info("{}.{} in=[{}] {} in {} ms", call.getSignature().getDeclaringType().getSimpleName(),
-				call.getSignature().getName(), inputs(call), output(result), duration.toMillis());
-		return result;
+		try {
+			var result = call.proceed();
+			log.info("{} in=[{}] {} in {} ms", method(call), inputs(call), output(result), millisSince(start));
+			return result;
+		} catch (Throwable failure) {
+			// The exception type only: its message may hold personal data.
+			log.info("{} in=[{}] threw {} in {} ms", method(call), inputs(call),
+					failure.getClass().getSimpleName(), millisSince(start));
+			throw failure;
+		}
 	}
 
+	private static String method(ProceedingJoinPoint call) {
+		return call.getSignature().getDeclaringType().getSimpleName() + "." + call.getSignature().getName();
+	}
 
+	private static long millisSince(long start) {
+		return Duration.ofNanos(System.nanoTime() - start).toMillis();
+	}
 
 	private static String inputs(ProceedingJoinPoint call) {
 		var names = ((MethodSignature) call.getSignature()).getParameterNames();
@@ -58,7 +69,6 @@ class CallLoggingAspect {
 		if (value == null) {
 			return name + "=null";
 		}
-
 		if (IDENTIFIER.equals(name)) {
 			return name + "=" + value;
 		}
@@ -67,8 +77,6 @@ class CallLoggingAspect {
 		}
 		return name + "=[" + properties(value) + "]";
 	}
-
-
 
 	private static String properties(Object bean) {
 		if (bean == null) {
