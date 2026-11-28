@@ -1,15 +1,23 @@
 package fr.nguignard.users;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
@@ -19,7 +27,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
+@ExtendWith(OutputCaptureExtension.class)
 class UsersEndToEndTest {
+
+	private static final Pattern TRACE_ID = Pattern.compile("\\b[0-9a-f]{32}\\b");
+
+	private static final Path LOG_FILE = Path.of("logs", "users-api.log");
 
 	@Autowired
 	private RestTestClient client;
@@ -146,6 +159,41 @@ class UsersEndToEndTest {
 		assertThat((String) JsonPath.read(created.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.phoneNumber")).isEqualTo("+33612345678");
 		assertThat((String) JsonPath.read(response.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
+	}
+
+	@Test
+	void getUser_shouldTagBothLogLinesOfTheCallWithTheSameTraceId_whenTheUserIsUnknown(CapturedOutput output) {
+		client.get().uri("/api/users/999999").exchange();
+
+		var traceIds = output.getOut().lines()
+				.filter(line -> line.contains("GET /api/users/{id}"))
+				.map(UsersEndToEndTest::traceIdOf)
+				.toList();
+		assertThat(traceIds).hasSize(2).doesNotContainNull();
+		assertThat(traceIds.getFirst()).isEqualTo(traceIds.getLast());
+	}
+
+	@Test
+	void registerUser_shouldWriteAJsonLineWithItsTraceIdAndNoPersonalData_whenTheCallIsLogged() throws IOException {
+		register("""
+				{"userName": "zoe", "birthdate": "1999-12-24", "country": "FR", "phoneNumber": "+33698765432"}
+				""");
+
+		var lines = logFileLines();
+		assertThat(lines).anySatisfy(line -> {
+			assertThat((String) JsonPath.read(line, "$.message")).startsWith("POST /api/users -> 201");
+			assertThat((String) JsonPath.read(line, "$.traceId")).matches("[0-9a-f]{32}");
+		});
+		assertThat(lines).noneMatch(line -> line.contains("zoe") || line.contains("1999-12-24") || line.contains("+33698765432"));
+	}
+
+	private static List<String> logFileLines() throws IOException {
+		return Files.exists(LOG_FILE) ? Files.readAllLines(LOG_FILE) : List.of();
+	}
+
+	private static String traceIdOf(String line) {
+		var matcher = TRACE_ID.matcher(line);
+		return matcher.find() ? matcher.group() : null;
 	}
 
 	private EntityExchangeResult<String> register(String json) {
