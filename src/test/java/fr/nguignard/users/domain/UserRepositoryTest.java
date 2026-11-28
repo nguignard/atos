@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 class UserRepositoryTest {
 
+	private static final int USER_NAME_MAX = 200;
+
 	@Autowired
 	private UserRepository userRepository;
 
@@ -53,6 +55,18 @@ class UserRepositoryTest {
 			assertThat(user.getPhoneNumber()).isEqualTo("+33612345678");
 			assertThat(user.getGender()).isEqualTo(Gender.FEMALE);
 		});
+	}
+
+	@Test
+	void findById_shouldReturnTheWholeName_whenNameHas200Characters() {
+		var longestName = "a".repeat(USER_NAME_MAX);
+		var saved = userRepository.save(new User(longestName, LocalDate.of(2000, 1, 31), "FR"));
+		entityManager.flush();
+		entityManager.clear();
+
+		var found = userRepository.findById(saved.getId());
+
+		assertThat(found).map(User::getUserName).hasValue(longestName);
 	}
 
 	@Test
