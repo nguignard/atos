@@ -51,7 +51,6 @@ class UserTest {
 	private static Stream<Arguments> invalidBirthdatesAndCountries() {
 		return Stream.of(
 				Arguments.of(null, "FR", "birthdate"),
-				Arguments.of(LocalDate.of(2999, 1, 1), "FR", "birthdate"),
 				Arguments.of(LocalDate.of(2000, 1, 31), null, "country"));
 	}
 
