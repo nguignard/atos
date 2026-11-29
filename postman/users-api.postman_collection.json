@@ -138,16 +138,17 @@
 			}
 		},
 		{
-			"name": "Register the same name with another case - 201",
+			"name": "Register the same name again - 201",
 			"event": [
 				{
 					"listen": "test",
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('201 created', () => {",
+							"pm.test('201 with the same name and another id', () => {",
 							"    pm.response.to.have.status(201);",
-							"    pm.expect(pm.response.json().userName).to.eql('Alice');",
+							"    pm.expect(pm.response.json().userName).to.eql('alice');",
+							"    pm.expect(pm.response.json().id).to.not.eql(Number(pm.collectionVariables.get('userId')));",
 							"});"
 						]
 					}
@@ -163,10 +164,10 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\"userName\": \"Alice\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
+					"raw": "{\"userName\": \"alice\", \"birthdate\": \"2000-01-31\", \"country\": \"FR\"}"
 				},
 				"url": "{{baseUrl}}/api/users",
-				"description": "The user name does not need to be unique. alice is already saved, and Alice gets a new id."
+				"description": "The user name does not need to be unique. alice is already saved, and the new alice gets another id."
 			}
 		},
 		{
