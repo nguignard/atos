@@ -1,12 +1,9 @@
-# Normalize line endings: text files are LF in the repo.
 # Dev machines are Windows, CI is Linux.
 * text=auto eol=lf
 
-# Unix shell scripts and the Maven wrapper stay LF
 *.sh text eol=lf
 mvnw text eol=lf
 
-# Windows scripts stay CRLF
 *.cmd text eol=crlf
 *.bat text eol=crlf
 mvnw.cmd text eol=crlf
