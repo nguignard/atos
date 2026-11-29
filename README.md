@@ -120,20 +120,14 @@ curl -i http://localhost:8080/api/users/1
 ## Security
 
 The app uses Java 25, the latest long-term support version, and Spring Boot 4.2, the latest stable version.
-We check every dependency for known vulnerabilities (CVE) with [OSV.dev](https://osv.dev), NVD and the alerts of the IDE.
-
-Last check: 2026-11-27.
-
-- Fixed: Tomcat is patched in the pom, because it faces the network.
-- Removed: JSONassert, a test library that brought a CVE.
-- Kept: 3 recent CVEs with no fix yet, in Tomcat, Jackson and Hibernate Validator. They do not touch this API.
+We checked the dependencies for known vulnerabilities (CVE) on 2026-11-29: one Tomcat CVE is left, with no fix released yet, and it does not touch this API.
 
 [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md#security) gives the details.
 
 ## Logs
 
 An aspect (AOP) writes the log lines, not the controllers.
-The line gives the route, the HTTP status, the time in ms, the id and the names of the fields sent.
+The line gives the route, the HTTP status, the time in ms and the id.
 It never gives a value: no personal data in the logs.
 The spec asks to log inputs and outputs: we log their references, not their values (GDPR).
 The values are in the database, found by id.
@@ -147,18 +141,19 @@ All the lines of one call share the same trace id.
 The console shows text:
 
 ```
-INFO … [6b0ad218c880295f500b9930c2640590-500b9930c2640590] … CallLoggingAspect : POST /api/users -> 201 in 22 ms id=1 fields=[birthdate, country, gender, phoneNumber, userName] (UserController.registerUser)
+INFO … [6b0ad218c880295f500b9930c2640590-500b9930c2640590] … CallLoggingAspect : POST /api/users -> 201 in 22 ms id=1 (UserController.registerUser)
 ```
 
 The file `logs/users-api.log` has the same lines in JSON (ECS format), for log tools:
 
 ```json
-{"@timestamp":"2026-11-28T13:07:37.082Z","log":{"level":"INFO","logger":"fr.nguignard.users.interfaces.rest.CallLoggingAspect"},"service":{"name":"users-api"},"message":"POST /api/users -> 201 in 22 ms id=1 fields=[birthdate, country, gender, phoneNumber, userName] (UserController.registerUser)","traceId":"6b0ad218c880295f500b9930c2640590","spanId":"500b9930c2640590","ecs":{"version":"8.11"}}
+{"@timestamp":"2026-11-28T13:07:37.082Z","log":{"level":"INFO","logger":"fr.nguignard.users.interfaces.rest.CallLoggingAspect"},"service":{"name":"users-api"},"message":"POST /api/users -> 201 in 22 ms id=1 (UserController.registerUser)","traceId":"6b0ad218c880295f500b9930c2640590","spanId":"500b9930c2640590","ecs":{"version":"8.11"}}
 ```
 
 ## More
 
-Coverage (JaCoCo, generated code excluded): instructions 99.9%, branches 86.3%, lines 100%.
+Coverage (JaCoCo, generated code excluded) on 2026-11-29: instructions 98.9%, branches 83.0%, lines 98.7%.
+Each CI run keeps the full report as the `jacoco-report` artifact.
 
 
 [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains the technical choices.

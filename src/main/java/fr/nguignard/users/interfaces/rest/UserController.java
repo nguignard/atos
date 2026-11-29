@@ -1,7 +1,5 @@
 package fr.nguignard.users.interfaces.rest;
 
-import java.net.URI;
-
 import fr.nguignard.users.application.FindUser;
 import fr.nguignard.users.application.RegisterUser;
 import fr.nguignard.users.interfaces.rest.api.UsersApi;
@@ -9,6 +7,7 @@ import fr.nguignard.users.interfaces.rest.model.UserCreationRequest;
 import fr.nguignard.users.interfaces.rest.model.UserResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 class UserController implements UsersApi {
@@ -26,7 +25,7 @@ class UserController implements UsersApi {
 	@Override
 	public ResponseEntity<UserResponse> registerUser(UserCreationRequest userCreationRequest) {
 		var user = registerUser.register(mapper.toCommand(userCreationRequest));
-		var location = URI.create(PATH_REGISTER_USER + "/" + user.getId());
+		var location = UriComponentsBuilder.fromPath(PATH_GET_USER).buildAndExpand(user.getId()).toUri();
 		return ResponseEntity.created(location).body(mapper.toResponse(user));
 	}
 

@@ -36,6 +36,7 @@ HELP.md
 *.trace.db
 
 ### Logs ###
+logs/
 *.log
 
 ### OS ###

@@ -1,6 +1,5 @@
 package fr.nguignard.users.interfaces.rest;
 
-import java.beans.PropertyDescriptor;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.Arrays;
@@ -16,7 +15,6 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +24,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.method.HandlerMethod;
 
-// One line per call with references only (route, status, id, field names), never a value:
+// One line per call with references only (route, status, id), never a value:
 // no personal data (GDPR) and no text from the client (log forging).
 @Aspect
 @Component
@@ -83,8 +81,7 @@ class CallLoggingAspect {
 	}
 
 	private static String line(ProceedingJoinPoint call, String outcome, long start, String id) {
-		return route(signature(call).getMethod()) + outcome + " in " + millisSince(start) + " ms" + id + fields(call)
-				+ " (" + handler(call) + ")";
+		return route(signature(call).getMethod()) + outcome + " in " + millisSince(start) + " ms" + id + " (" + handler(call) + ")";
 	}
 
 	private static String route(Method method) {
@@ -113,22 +110,6 @@ class CallLoggingAspect {
 				.findFirst()
 				.map(id -> " id=" + id)
 				.orElse("");
-	}
-
-	private static String fields(ProceedingJoinPoint call) {
-		var provided = Arrays.stream(call.getArgs())
-				.filter(arg -> arg != null && !BeanUtils.isSimpleValueType(arg.getClass()))
-				.flatMap(CallLoggingAspect::providedFields)
-				.toList();
-		return provided.isEmpty() ? "" : " fields=" + provided;
-	}
-
-	private static Stream<String> providedFields(Object request) {
-		var bean = new BeanWrapperImpl(request);
-		return Arrays.stream(bean.getPropertyDescriptors())
-				.map(PropertyDescriptor::getName)
-				.filter(name -> !"class".equals(name) && bean.isReadableProperty(name))
-				.filter(name -> bean.getPropertyValue(name) != null);
 	}
 
 	private static String handler(ProceedingJoinPoint call) {

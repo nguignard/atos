@@ -42,7 +42,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static final String POSITIVE_INTEGER = "must be a positive integer";
 	private static final String ERROR_ID = "errorId";
 
-	static final String NOT_E164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
+	private static final String NOT_E164 = "must be in the E.164 format: + then the country code and the number, up to 15 digits,"
 			+ " like +33612345678 or +33.6.12.34.56.78";
 
 	private static final Map<String, String> PATTERN_MESSAGES = Map.of(

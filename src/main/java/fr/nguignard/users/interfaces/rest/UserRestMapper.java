@@ -7,7 +7,7 @@ import fr.nguignard.users.interfaces.rest.model.UserResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR, unmappedSourcePolicy = ReportingPolicy.ERROR)
 interface UserRestMapper {
 
 	RegisterUserCommand toCommand(UserCreationRequest request);
