@@ -31,7 +31,6 @@ jobs:
         with:
           name: jacoco-report
           path: target/site/jacoco/
-          retention-days: 1
 
       - name: Upload logs
         if: always()

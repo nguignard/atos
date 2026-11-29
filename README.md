@@ -127,7 +127,7 @@ We checked the dependencies for known vulnerabilities (CVE) on 2026-11-29: one T
 ## Logs
 
 An aspect (AOP) writes the log lines, not the controllers.
-The line gives the route, the HTTP status, the time in ms and the id.
+The line gives the route, the HTTP status, the time in ms, the id and the type of an error.
 It never gives a value: no personal data in the logs.
 The spec asks to log inputs and outputs: we log their references, not their values (GDPR).
 The values are in the database, found by id.

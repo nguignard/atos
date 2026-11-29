@@ -18,8 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 class UserRepositoryTest {
 
-	private static final int USER_NAME_MAX = 200;
-
 	@Autowired
 	private UserRepository userRepository;
 
@@ -59,7 +57,7 @@ class UserRepositoryTest {
 
 	@Test
 	void findById_shouldReturnTheWholeName_whenNameHas200Characters() {
-		var longestName = "a".repeat(USER_NAME_MAX);
+		var longestName = "a".repeat(User.MAX_USER_NAME_LENGTH);
 		var saved = userRepository.save(new User(longestName, LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 		entityManager.clear();
@@ -70,15 +68,15 @@ class UserRepositoryTest {
 	}
 
 	@Test
-	void save_shouldKeepBothUsers_whenNameIsTakenWithAnotherCase() {
+	void save_shouldKeepBothUsers_whenNameIsTaken() {
 		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 
-		userRepository.save(new User("Alice", LocalDate.of(2000, 1, 31), "FR"));
+		userRepository.save(new User("alice", LocalDate.of(2000, 1, 31), "FR"));
 		entityManager.flush();
 
 		assertThat(userRepository.findAll())
 				.extracting(User::getUserName)
-				.containsExactlyInAnyOrder("alice", "Alice");
+				.containsExactly("alice", "alice");
 	}
 
 	@ParameterizedTest

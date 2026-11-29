@@ -46,7 +46,6 @@ class UserControllerTest {
 
 	private static final String BIRTHDATE = "2000-01-31";
 	private static final String COUNTRY = "FR";
-	private static final int USER_NAME_MAX = 200;
 	private static final String TRAP = "<script>trap</script>";
 
 	@Autowired
@@ -83,28 +82,6 @@ class UserControllerTest {
 						.content(body(maxLengthName, BIRTHDATE, COUNTRY)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.userName").value(maxLengthName));
-	}
-
-	@Test
-	void registerUser_shouldReturn201_whenUserNameHas200Characters() throws Exception {
-		var longestName = "a".repeat(USER_NAME_MAX);
-		given(registerUser.register(any())).willReturn(user(1L, longestName));
-
-		mockMvc.perform(post("/api/users")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content(body(longestName, BIRTHDATE, COUNTRY)))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.userName").value(longestName));
-	}
-
-	@Test
-	void registerUser_shouldReturn400_whenUserNameHas201Characters() throws Exception {
-		mockMvc.perform(post("/api/users")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content(body("a".repeat(USER_NAME_MAX + 1), BIRTHDATE, COUNTRY)))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.errors[0].field").value("userName"))
-				.andExpect(jsonPath("$.errors[0].message").value("must be at most " + USER_NAME_MAX + " characters"));
 	}
 
 	@Test

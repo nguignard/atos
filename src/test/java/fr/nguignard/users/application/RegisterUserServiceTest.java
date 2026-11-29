@@ -30,6 +30,8 @@ class RegisterUserServiceTest {
 
 	private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
 
+	private static final LocalDate ADULT_BIRTHDATE = LocalDate.of(2000, 1, 31);
+
 	@Mock
 	private UserRepository userRepository;
 
@@ -46,42 +48,23 @@ class RegisterUserServiceTest {
 	}
 
 	@Test
-	void register_shouldSaveTheUserAndReturnIt_whenUserIsAnAdultFrenchResident() {
-		given(userRepository.save(any())).willAnswer(returnsFirstArg());
-
-		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR"));
-
-		assertThat(result.getUserName()).isEqualTo("alice");
-	}
-
-	@Test
 	void register_shouldTrimTheUserName_whenItHasSpacesAround() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		var result = registerUserService.register(new RegisterUserCommand("  alice  ", LocalDate.of(2000, 1, 31), "FR"));
+		var result = registerUserService.register(new RegisterUserCommand("  alice  ", ADULT_BIRTHDATE, "FR"));
 
 		assertThat(result.getUserName()).isEqualTo("alice");
 	}
 
 	@Test
-	void register_shouldSavePhoneNumberAndGender_whenBothAreGiven() {
+	void register_shouldSaveThePhoneNumberWithoutDotsAndTheGender_whenBothAreGiven() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
 		var result = registerUserService.register(
-				new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33612345678", Gender.FEMALE));
+				new RegisterUserCommand("alice", ADULT_BIRTHDATE, "FR", "+33.6.12.34.56.78", Gender.FEMALE));
 
 		assertThat(result.getPhoneNumber()).isEqualTo("+33612345678");
 		assertThat(result.getGender()).isEqualTo(Gender.FEMALE);
-	}
-
-	@Test
-	void register_shouldSaveThePhoneNumberWithoutDots_whenItHasDots() {
-		given(userRepository.save(any())).willAnswer(returnsFirstArg());
-
-		var result = registerUserService.register(
-				new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "FR", "+33.6.12.34.56.78", null));
-
-		assertThat(result.getPhoneNumber()).isEqualTo("+33612345678");
 	}
 
 	@ParameterizedTest
@@ -113,15 +96,15 @@ class RegisterUserServiceTest {
 	void register_shouldSaveTheUser_whenUserLivesInAFrenchOverseasTerritory(String country) {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country));
+		var result = registerUserService.register(new RegisterUserCommand("alice", ADULT_BIRTHDATE, country));
 
 		assertThat(result.getCountry()).isEqualTo(country);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"DE", "TF"})
-	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotFrance(String country) {
-		var command = new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), country);
+	void register_shouldThrowUserDoesNotLiveInFrance_whenCountryIsNotAnInhabitedFrenchTerritory(String country) {
+		var command = new RegisterUserCommand("alice", ADULT_BIRTHDATE, country);
 
 		assertThatThrownBy(() -> registerUserService.register(command))
 				.isInstanceOf(UserDoesNotLiveInFranceException.class);
@@ -132,7 +115,7 @@ class RegisterUserServiceTest {
 	void register_shouldSaveTheCountryInUpperCase_whenItIsGivenInLowerCase() {
 		given(userRepository.save(any())).willAnswer(returnsFirstArg());
 
-		var result = registerUserService.register(new RegisterUserCommand("alice", LocalDate.of(2000, 1, 31), "fr"));
+		var result = registerUserService.register(new RegisterUserCommand("alice", ADULT_BIRTHDATE, "fr"));
 
 		assertThat(result.getCountry()).isEqualTo("FR");
 	}

@@ -4,6 +4,7 @@ import java.sql.SQLException;
 
 import javax.sql.DataSource;
 
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,29 +14,32 @@ import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
-class EmbeddedDatabaseTest {
+class DatabaseSetupTest {
 
 	@Autowired
 	private DataSource dataSource;
 
 	@Autowired
+	private EntityManagerFactory entityManagerFactory;
+
+	@Autowired
 	private ApplicationContext context;
 
 	@Test
-	void dataSource_shouldBeH2InMemory_whenAppStarts() throws SQLException {
+	void dataSource_shouldBeTheH2InMemoryUsersDatabase_whenAppStarts() throws SQLException {
 		try (var connection = dataSource.getConnection()) {
 			var metaData = connection.getMetaData();
 
 			assertThat(metaData.getDatabaseProductName()).isEqualTo("H2");
-			assertThat(metaData.getURL()).startsWith("jdbc:h2:mem:");
+			assertThat(metaData.getURL()).isEqualTo("jdbc:h2:mem:users");
 		}
 	}
 
 	@Test
-	void dataSource_shouldUseTheUsersDatabase_whenAppStarts() throws SQLException {
-		try (var connection = dataSource.getConnection()) {
-			assertThat(connection.getMetaData().getURL()).isEqualTo("jdbc:h2:mem:users");
-		}
+	void hibernate_shouldOnlyValidateTheSchema_whenAppStarts() {
+		var schemaAction = entityManagerFactory.getProperties().get("hibernate.hbm2ddl.auto");
+
+		assertThat(schemaAction).isEqualTo("validate");
 	}
 
 	@Test
