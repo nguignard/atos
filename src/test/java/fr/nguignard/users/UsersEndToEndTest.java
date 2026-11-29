@@ -45,15 +45,17 @@ class UsersEndToEndTest {
 	}
 
 	@Test
-	void getUser_shouldReturnTheRegisteredUser_whenCalledOnTheLocation() {
+	void getUser_shouldReturnTheRegisteredUserWithAllItsFields_whenCalledOnTheLocation() {
 		var created = register("""
-				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
+				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "fr", "phoneNumber": "+33.6.12.34.56.78", "gender": "FEMALE"}
 				""");
 
 		var response = getTheLocationOf(created);
 
 		assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.userName")).isEqualTo("alice");
+		var user = JsonPath.parse(response.getResponseBody());
+		assertThat(List.of(user.read("$.userName"), user.read("$.birthdate"), user.read("$.country"), user.read("$.phoneNumber"), user.read("$.gender")))
+				.containsExactly("alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
 	}
 
 	@Test
