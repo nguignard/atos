@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-demo-user-optional-fields
+      author: quentin
+      context: dev
+      changes:
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: phone_number
+                  value: '+33612345678'
+              - column:
+                  name: gender
+                  value: MALE
+            where: user_name = 'bob'
