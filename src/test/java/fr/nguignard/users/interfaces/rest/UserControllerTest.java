@@ -28,6 +28,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -44,6 +46,8 @@ class UserControllerTest {
 
 	private static final String BIRTHDATE = "2000-01-31";
 	private static final String COUNTRY = "FR";
+	private static final int USER_NAME_MAX = 200;
+	private static final String TRAP = "<script>trap</script>";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -79,6 +83,28 @@ class UserControllerTest {
 						.content(body(maxLengthName, BIRTHDATE, COUNTRY)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.userName").value(maxLengthName));
+	}
+
+	@Test
+	void registerUser_shouldReturn201_whenUserNameHas200Characters() throws Exception {
+		var longestName = "a".repeat(USER_NAME_MAX);
+		given(registerUser.register(any())).willReturn(user(1L, longestName));
+
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body(longestName, BIRTHDATE, COUNTRY)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.userName").value(longestName));
+	}
+
+	@Test
+	void registerUser_shouldReturn400_whenUserNameHas201Characters() throws Exception {
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body("a".repeat(USER_NAME_MAX + 1), BIRTHDATE, COUNTRY)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors[0].field").value("userName"))
+				.andExpect(jsonPath("$.errors[0].message").value("must be at most " + USER_NAME_MAX + " characters"));
 	}
 
 	@Test
@@ -122,6 +148,16 @@ class UserControllerTest {
 				.andExpect(jsonPath("$.errors[0].message").value(message));
 
 		then(registerUser).shouldHaveNoInteractions();
+	}
+
+	@Test
+	void registerUser_shouldNotEchoTheValue_whenAFieldIsInvalid() throws Exception {
+		mockMvc.perform(post("/api/users")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(body("alice", BIRTHDATE, TRAP)))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(content().string(not(containsString(TRAP))));
 	}
 
 	@Test
@@ -183,7 +219,11 @@ class UserControllerTest {
 		mockMvc.perform(get("/api/users/" + id))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.status").value(400));
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.detail").value("Invalid request content."))
+				.andExpect(jsonPath("$.errors.length()").value(1))
+				.andExpect(jsonPath("$.errors[0].field").value("id"))
+				.andExpect(jsonPath("$.errors[0].message").value("must be a positive integer"));
 
 		then(findUser).shouldHaveNoInteractions();
 	}
@@ -218,7 +258,8 @@ class UserControllerTest {
 				Arguments.of(body("+3361234567890123"), "phoneNumber", notE164),
 				Arguments.of(body("+33..612345678"), "phoneNumber", notE164),
 				Arguments.of(bodyWithGender("male"), "gender", notAGender),
-				Arguments.of(bodyWithGender("UNKNOWN"), "gender", notAGender));
+				Arguments.of(bodyWithGender("UNKNOWN"), "gender", notAGender),
+				Arguments.of(bodyWithGender(""), "gender", notAGender));
 	}
 
 	private static String bodyWithGender(String gender) {

@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-longer-user-name
+      author: quentin
+      changes:
+        - modifyDataType:
+            tableName: users
+            columnName: user_name
+            newDataType: varchar(200)
+        # On H2, changing the type can drop NOT NULL: set it again.
+        - addNotNullConstraint:
+            tableName: users
+            columnName: user_name
+            columnDataType: varchar(200)

@@ -20,3 +20,9 @@ databaseChangeLog:
   - include:
       file: changes/007-remove-unique-user-name.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/008-longer-user-name.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/009-demo-user-optional-fields.yaml
+      relativeToChangelogFile: true

@@ -41,6 +41,8 @@ paths:
                 userName: alice
                 birthdate: '2000-01-31'
                 country: FR
+                phoneNumber: null
+                gender: null
         '400':
           description: The request is not valid.
           content:
@@ -110,6 +112,21 @@ paths:
                 userName: alice
                 birthdate: '2000-01-31'
                 country: FR
+                phoneNumber: null
+                gender: null
+        '400':
+          description: The id is not a positive integer.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Bad Request
+                status: 400
+                detail: Invalid request content.
+                errors:
+                  - field: id
+                    message: must be a positive integer
         '404':
           description: No user has this id.
           content:
@@ -120,6 +137,12 @@ paths:
                 title: Not Found
                 status: 404
                 detail: User not found
+        '500':
+          description: Unexpected error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
 
 components:
   schemas:
@@ -130,7 +153,7 @@ components:
         userName:
           type: string
           description: Must contain at least one non-space character.
-          maxLength: 50
+          maxLength: 200
           # No minLength: the pattern already needs one non-space character, and a second rule would give a second error.
           pattern: '.*\S.*'
           example: alice
@@ -173,9 +196,14 @@ components:
           example: FR
         phoneNumber:
           type: string
+          nullable: true
           example: '+33612345678'
         gender:
-          $ref: '#/components/schemas/Gender'
+          # OpenAPI 3.0 ignores nullable next to a bare $ref: allOf keeps it.
+          allOf:
+            - $ref: '#/components/schemas/Gender'
+          nullable: true
+          description: null when not given.
 
     Gender:
       type: string
@@ -200,6 +228,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FieldError'
+        errorId:
+          type: string
+          format: uuid
+          description: Only on a 500. The same id is in the log line of the error.
+          example: e6bc70b9-f1ad-4955-ab72-05e06e92f76c
 
     FieldError:
       type: object
@@ -210,4 +243,4 @@ components:
           example: userName
         message:
           type: string
-          example: size must be between 1 and 50
+          example: must be at most 200 characters
