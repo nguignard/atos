@@ -51,6 +51,14 @@ The image is never pushed to a registry.
 
 ## Use the API
 
+### With Swagger UI
+
+1. Start the app (see Run).
+2. Open `http://localhost:8080/swagger-ui/index.html` in a browser.
+3. Click a service, then Try it out, then Execute.
+
+The page shows the contract file, the source of truth. The app makes no second contract from the code.
+
 ### With Postman
 
 1. Import `postman/users-api.postman_collection.json` in Postman.
@@ -69,8 +77,9 @@ The CI runs this collection with Newman against the Docker image, at each pull r
 | GET | `/actuator/health` | Check that the app runs | 200 |
 | POST | `/api/users` | Register a user | 201, 400, 415, 422, 500 |
 | GET | `/api/users/{id}` | Read a user | 200, 400, 404, 500 |
+| GET | `/swagger-ui/index.html` | Read and try the API | 200 |
 
-Health is a technical endpoint, not a business service.
+Health and Swagger UI are technical endpoints, not business services.
 
 ### Who can register
 
