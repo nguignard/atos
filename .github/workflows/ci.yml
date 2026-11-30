@@ -68,3 +68,6 @@ jobs:
           done
           docker logs users-api
           exit 1
+
+      - name: Check the app does not run as root
+        run: test "$(docker exec users-api id -u)" != "0"
