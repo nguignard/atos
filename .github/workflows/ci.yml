@@ -50,7 +50,6 @@ jobs:
 
   docker:
     needs: build
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
     runs-on: ubuntu-latest
 
     steps:
@@ -71,3 +70,6 @@ jobs:
 
       - name: Check the app does not run as root
         run: test "$(docker exec users-api id -u)" != "0"
+
+      - name: Run the Postman collection
+        run: npx -y newman@6.2.3 run postman/users-api.postman_collection.json --env-var baseUrl=http://localhost:8080
