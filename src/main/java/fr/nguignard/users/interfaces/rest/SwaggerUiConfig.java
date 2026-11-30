@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // springdoc.api-docs.enabled=false turns off all of springdoc, Swagger UI too.
-// These beans bring back only Swagger UI, on our contract file.
+// These beans bring back Swagger UI only, as the springdoc FAQ shows: https://springdoc.org/faq.html
 @Configuration
 class SwaggerUiConfig {
 
