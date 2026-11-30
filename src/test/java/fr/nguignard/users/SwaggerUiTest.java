@@ -35,4 +35,11 @@ class SwaggerUiTest {
 		assertThat(contract.getStatus()).isEqualTo(HttpStatus.OK);
 		assertThat(contract.getResponseBody()).startsWith("openapi:");
 	}
+
+	@Test
+	void apiDocs_shouldReturn404_whenContractComesFromOurFile() {
+		var response = client.get().uri("/v3/api-docs").exchange().returnResult(String.class);
+
+		assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
 }
