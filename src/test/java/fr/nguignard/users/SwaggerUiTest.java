@@ -2,9 +2,12 @@ package fr.nguignard.users;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
@@ -12,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
+@ExtendWith(OutputCaptureExtension.class)
 class SwaggerUiTest {
 
 	private static final String CONTRACT_URL = "/openapi/users-api.yaml";
@@ -41,5 +45,12 @@ class SwaggerUiTest {
 		var response = client.get().uri("/v3/api-docs").exchange().returnResult(String.class);
 
 		assertThat(response.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void swaggerConfig_shouldWriteNoCallLogLine_whenThePageAsksForIt(CapturedOutput output) {
+		client.get().uri("/v3/api-docs/swagger-config").exchange().returnResult(String.class);
+
+		assertThat(output.getOut()).doesNotContain("CallLoggingAspect");
 	}
 }
