@@ -99,7 +99,7 @@ Leave an optional field out, or send null. An empty string gives 400.
 | The country is not in France | 422, `User must live in France` |
 
 Errors use the Problem Details format (RFC 9457).
-The contract is `src/main/resources/openapi/users-api.yaml`.
+The contract is `src/main/resources/static/openapi/users-api.yaml`.
 
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
