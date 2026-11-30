@@ -34,6 +34,21 @@ java -jar target/users-api-0.0.1-SNAPSHOT.jar
 The app uses port 8080.
 The database is H2, in memory: there is nothing to install, and the data is lost when the app stops.
 
+### With Docker
+
+You need Docker, and no Java.
+
+```sh
+docker build -t users-api .
+docker run --rm -p 8080:8080 users-api
+```
+
+The image has the app and its H2 database.
+The data is lost when the container stops.
+The app starts in about 11 seconds, thanks to a Java AOT cache made during the build.
+The app does not run as root in the container.
+The image is never pushed to a registry.
+
 ## Use the API
 
 ### With Postman
@@ -44,6 +59,8 @@ The database is H2, in memory: there is nothing to install, and the data is lost
    Do not run it with Postman Flows: the requests share the variable `userId`, and a flow does not pass it on.
 
 With Postman on the web, select the Desktop Agent: the Cloud Agent cannot call `localhost`.
+
+The CI runs this collection with Newman against the Docker image, at each pull request.
 
 ### URLs
 
