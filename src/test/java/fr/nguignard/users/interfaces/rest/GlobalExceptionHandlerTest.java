@@ -45,21 +45,8 @@ class GlobalExceptionHandlerTest {
 	private FindUser findUser;
 
 	@Test
-	void registerUser_shouldReturn500WithoutInternalMessage_whenAnUnexpectedErrorOccurs() throws Exception {
-		given(registerUser.register(any())).willThrow(new IllegalStateException("boom"));
-
-		mockMvc.perform(post("/api/users")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
-								"""))
-				.andExpectAll(problem(500, "Internal Server Error"))
-				.andExpect(content().string(not(containsString("boom"))))
-				.andExpect(content().string(not(containsString("IllegalStateException"))));
-	}
-
-	@Test
-	void registerUser_shouldLogAnErrorIdAndNeverTheMessage_whenAnUnexpectedErrorOccurs(CapturedOutput output) throws Exception {
+	void registerUser_shouldReturn500WithAnErrorIdAndNeverTheMessage_whenAnUnexpectedErrorOccurs(CapturedOutput output)
+			throws Exception {
 		given(registerUser.register(any())).willThrow(new IllegalStateException(TRAP, new IllegalArgumentException(TRAP)));
 
 		var response = mockMvc.perform(post("/api/users")
@@ -67,8 +54,10 @@ class GlobalExceptionHandlerTest {
 						.content("""
 								{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
 								"""))
-				.andExpect(status().isInternalServerError())
+				.andExpectAll(problem(500, "Internal Server Error"))
 				.andExpect(jsonPath("$.errorId").isNotEmpty())
+				.andExpect(content().string(not(containsString(TRAP))))
+				.andExpect(content().string(not(containsString("IllegalStateException"))))
 				.andReturn().getResponse().getContentAsString();
 
 		String errorId = JsonPath.read(response, "$.errorId");

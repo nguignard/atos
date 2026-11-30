@@ -24,7 +24,7 @@ class CallLoggingAspectTest {
 	private final SampleController controller = withAspect(new SampleController());
 
 	@Test
-	void logCall_shouldLogRouteStatusDurationIdAndFieldNamesOnly_whenTheCallSucceeds(CapturedOutput output) {
+	void logCall_shouldLogRouteStatusDurationAndIdOnly_whenTheCallSucceeds(CapturedOutput output) {
 		var request = new UserCreationRequest("alice", LocalDate.of(2000, 1, 31), "FR")
 				.phoneNumber("+33612345678")
 				.gender(Gender.FEMALE);
@@ -32,9 +32,9 @@ class CallLoggingAspectTest {
 		controller.register(request);
 
 		assertThat(lineOf(output, "(SampleController.register)"))
-				.contains("POST /samples -> 201", "id=42", "fields=[birthdate, country, gender, phoneNumber, userName]")
+				.contains("POST /samples -> 201", "id=42")
 				.containsPattern(" in \\d+ ms")
-				.doesNotContain("***", "alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
+				.doesNotContain("fields", "***", "alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
 	}
 
 	@Test

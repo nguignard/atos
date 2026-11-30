@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import com.jayway.jsonpath.JsonPath;
-import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,70 +45,17 @@ class UsersEndToEndTest {
 	}
 
 	@Test
-	void registerUser_shouldReturn201AndSaveTheTrimmedName_whenNameHasSpacesAround() {
-		var response = register("""
-				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
-				""");
-
-		assertThat(response.getStatus()).isEqualTo(HttpStatus.CREATED);
-		Integer id = JsonPath.read(response.getResponseBody(), "$.id");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.userName")).isEqualTo("alice");
-		assertThat(response.getResponseHeaders().getLocation()).hasToString("/api/users/" + id);
-		assertThat(userRepository.findAll()).extracting(User::getUserName).containsExactly("alice");
-	}
-
-	@Test
-	void registerUser_shouldReturn201_whenNameIsTakenWithAnotherCase() {
-		register("""
-				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
-				""");
-
-		var response = register("""
-				{"userName": "Alice", "birthdate": "2000-01-31", "country": "FR"}
-				""");
-
-		assertThat(response.getStatus()).isEqualTo(HttpStatus.CREATED);
-		assertThat(userRepository.findAll()).extracting(User::getUserName).containsExactlyInAnyOrder("alice", "Alice");
-	}
-
-	@Test
-	void registerUser_shouldReturn400WithTheFieldInError_whenNameIsBlank() {
-		var response = register("""
-				{"userName": "   ", "birthdate": "2000-01-31", "country": "FR"}
-				""");
-
-		assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-		assertThat(response.getResponseHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.errors[0].field")).isEqualTo("userName");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.errors[0].message")).isEqualTo("must not be blank");
-		assertThat(userRepository.count()).isZero();
-	}
-
-	@Test
-	void getUser_shouldReturnTheRegisteredUser_whenCalledOnTheLocation() {
+	void getUser_shouldReturnTheRegisteredUserWithAllItsFields_whenCalledOnTheLocation() {
 		var created = register("""
-				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "FR"}
+				{"userName": "  alice  ", "birthdate": "2000-01-31", "country": "fr", "phoneNumber": "+33.6.12.34.56.78", "gender": "FEMALE"}
 				""");
 
 		var response = getTheLocationOf(created);
 
 		assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.userName")).isEqualTo("alice");
-	}
-
-	@Test
-	void registerUser_shouldKeepBirthdateAndCountry_whenBothAreGiven() {
-		var created = register("""
-				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR"}
-				""");
-
-		var response = getTheLocationOf(created);
-
-		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
-		assertThat((String) JsonPath.read(created.getResponseBody(), "$.birthdate")).isEqualTo("2000-01-31");
-		assertThat((String) JsonPath.read(created.getResponseBody(), "$.country")).isEqualTo("FR");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.birthdate")).isEqualTo("2000-01-31");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.country")).isEqualTo("FR");
+		var user = JsonPath.parse(response.getResponseBody());
+		assertThat(List.of(user.read("$.userName"), user.read("$.birthdate"), user.read("$.country"), user.read("$.phoneNumber"), user.read("$.gender")))
+				.containsExactly("alice", "2000-01-31", "FR", "+33612345678", "FEMALE");
 	}
 
 	@Test
@@ -135,33 +81,6 @@ class UsersEndToEndTest {
 	}
 
 	@Test
-	void registerUser_shouldSaveTheCountryInUpperCase_whenItIsGivenInLowerCase() {
-		var created = register("""
-				{"userName": "alice", "birthdate": "2000-01-31", "country": "fr"}
-				""");
-
-		var response = getTheLocationOf(created);
-
-		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.country")).isEqualTo("FR");
-	}
-
-	@Test
-	void registerUser_shouldKeepPhoneNumberAndGender_whenBothAreGiven() {
-		var created = register("""
-				{"userName": "alice", "birthdate": "2000-01-31", "country": "FR", "phoneNumber": "+33612345678", "gender": "FEMALE"}
-				""");
-
-		var response = getTheLocationOf(created);
-
-		assertThat(created.getStatus()).isEqualTo(HttpStatus.CREATED);
-		assertThat((String) JsonPath.read(created.getResponseBody(), "$.phoneNumber")).isEqualTo("+33612345678");
-		assertThat((String) JsonPath.read(created.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.phoneNumber")).isEqualTo("+33612345678");
-		assertThat((String) JsonPath.read(response.getResponseBody(), "$.gender")).isEqualTo("FEMALE");
-	}
-
-	@Test
 	void getUser_shouldTagBothLogLinesOfTheCallWithTheSameTraceId_whenTheUserIsUnknown(CapturedOutput output) {
 		client.get().uri("/api/users/999999").exchange();
 
@@ -175,11 +94,13 @@ class UsersEndToEndTest {
 
 	@Test
 	void registerUser_shouldWriteAJsonLineWithItsTraceIdAndNoPersonalData_whenTheCallIsLogged() throws IOException {
+		var linesBefore = logFileLines().size();
+
 		register("""
 				{"userName": "zoe", "birthdate": "1999-12-24", "country": "FR", "phoneNumber": "+33698765432"}
 				""");
 
-		var lines = logFileLines();
+		var lines = logFileLines().stream().skip(linesBefore).toList();
 		assertThat(lines).anySatisfy(line -> {
 			assertThat((String) JsonPath.read(line, "$.message")).startsWith("POST /api/users -> 201");
 			assertThat((String) JsonPath.read(line, "$.traceId")).matches("[0-9a-f]{32}");

@@ -1,5 +1,6 @@
 package fr.nguignard.users;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -21,6 +22,6 @@ class ActuatorHealthTest {
 		var response = client.get().uri("/actuator/health").exchange().returnResult(String.class);
 
 		assertThat(response.getStatus()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getResponseBody()).contains("\"status\":\"UP\"");
+		assertThat((String) JsonPath.read(response.getResponseBody(), "$.status")).isEqualTo("UP");
 	}
 }

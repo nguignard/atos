@@ -14,10 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class RegisterUserService implements RegisterUser {
 
-	static final int ADULT_AGE = 18;
+	private static final int ADULT_AGE = 18;
 
 	// Inhabited French territories; TF has no residents.
-	static final Set<String> FRENCH_TERRITORIES = Set.of("FR", "GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC");
+	private static final Set<String> FRENCH_TERRITORIES = Set.of("FR", "GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "WF", "PF", "NC");
 
 	private final UserRepository userRepository;
 
@@ -37,6 +37,7 @@ class RegisterUserService implements RegisterUser {
 		if (!FRENCH_TERRITORIES.contains(country)) {
 			throw new UserDoesNotLiveInFranceException();
 		}
+		// strip, not trim: it also removes the Unicode spaces.
 		var userName = command.userName().strip();
 		return userRepository.save(new User(userName, command.birthdate(), country, withoutDots(command.phoneNumber()), command.gender()));
 	}

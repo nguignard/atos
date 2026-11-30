@@ -1,5 +1,7 @@
 package fr.nguignard.users;
 
+import java.time.LocalDate;
+
 import fr.nguignard.users.domain.Gender;
 import fr.nguignard.users.domain.User;
 import fr.nguignard.users.domain.UserRepository;
@@ -25,16 +27,10 @@ class DemoUsersDevProfileTest {
 	void findAll_shouldReturnTheDemoUsers_whenProfileIsDev() {
 		var users = userRepository.findAll();
 
-		assertThat(users).extracting(User::getUserName, User::getPhoneNumber, User::getGender).containsExactlyInAnyOrder(
-				tuple("alice", null, null),
-				tuple("bob", BOB_PHONE_NUMBER, Gender.MALE));
-	}
-
-	@Test
-	void findAll_shouldGiveTheDemoUsersABirthdateAndFrance_whenProfileIsDev() {
-		var users = userRepository.findAll();
-
-		assertThat(users).extracting(User::getBirthdate).doesNotContainNull();
-		assertThat(users).extracting(User::getCountry).containsOnly("FR");
+		assertThat(users)
+				.extracting(User::getUserName, User::getBirthdate, User::getCountry, User::getPhoneNumber, User::getGender)
+				.containsExactlyInAnyOrder(
+						tuple("alice", LocalDate.of(1990, 5, 12), "FR", null, null),
+						tuple("bob", LocalDate.of(1985, 9, 23), "FR", BOB_PHONE_NUMBER, Gender.MALE));
 	}
 }

@@ -163,8 +163,6 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.16</version>
-
-
 				<configuration>
 					<excludes>
 						<exclude>fr/nguignard/users/interfaces/rest/api/**</exclude>
@@ -173,8 +171,6 @@
 						<exclude>**/*Application.class</exclude>
 					</excludes>
 				</configuration>
-
-
 				<executions>
 					<execution>
 						<goals>
@@ -183,7 +179,6 @@
 					</execution>
 					<execution>
 						<id>report</id>
-						<phase>verify</phase>
 						<goals>
 							<goal>report</goal>
 						</goals>
