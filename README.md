@@ -51,6 +51,14 @@ The image is never pushed to a registry.
 
 ## Use the API
 
+### With Swagger UI
+
+1. Start the app (see Run).
+2. Open `http://localhost:8080/swagger-ui/index.html` in a browser.
+3. Click a service, then Try it out, then Execute.
+
+The page shows the contract file, the source of truth. The app makes no second contract from the code.
+
 ### With Postman
 
 1. Import `postman/users-api.postman_collection.json` in Postman.
@@ -69,8 +77,10 @@ The CI runs this collection with Newman against the Docker image, at each pull r
 | GET | `/actuator/health` | Check that the app runs | 200 |
 | POST | `/api/users` | Register a user | 201, 400, 415, 422, 500 |
 | GET | `/api/users/{id}` | Read a user | 200, 400, 404, 500 |
+| GET | `/swagger-ui/index.html` | Read and try the API | 200 |
+| GET | `/openapi/users-api.yaml` | Read the contract file | 200 |
 
-Health is a technical endpoint, not a business service.
+Health, Swagger UI and the contract file are technical endpoints, not business services.
 
 ### Who can register
 
@@ -99,7 +109,7 @@ Leave an optional field out, or send null. An empty string gives 400.
 | The country is not in France | 422, `User must live in France` |
 
 Errors use the Problem Details format (RFC 9457).
-The contract is `src/main/resources/openapi/users-api.yaml`.
+The contract is `src/main/resources/static/openapi/users-api.yaml`.
 
 With the `dev` profile, the app starts with two demo users, `alice` (id 1) and `bob` (id 2):
 `java -jar target/users-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev`.
@@ -137,7 +147,7 @@ curl -i http://localhost:8080/api/users/1
 ## Security
 
 The app uses Java 25, the latest long-term support version, and Spring Boot 4.2, the latest stable version.
-We checked the dependencies for known vulnerabilities (CVE) on 2026-11-29: one Tomcat CVE is left, with no fix released yet, and it does not touch this API.
+We checked the dependencies for known vulnerabilities (CVE) on 2026-11-30: one Tomcat CVE is left, with no fix released yet, and it does not touch this API.
 
 [TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md#security) gives the details.
 
@@ -169,7 +179,7 @@ The file `logs/users-api.log` has the same lines in JSON (ECS format), for log t
 
 ## More
 
-Coverage (JaCoCo, generated code excluded) on 2026-11-29: instructions 98.9%, branches 83.0%, lines 98.7%.
+Coverage (JaCoCo, generated code excluded) on 2026-11-30: instructions 98.9%, branches 83.0%, lines 98.8%.
 Each CI run keeps the full report as the `jacoco-report` artifact.
 
 

@@ -71,5 +71,8 @@ jobs:
       - name: Check the app does not run as root
         run: test "$(docker exec users-api id -u)" != "0"
 
+      - name: Check Swagger UI answers
+        run: curl -fs http://localhost:8080/swagger-ui/index.html > /dev/null
+
       - name: Run the Postman collection
         run: npx -y newman@6.2.3 run postman/users-api.postman_collection.json --env-var baseUrl=http://localhost:8080
