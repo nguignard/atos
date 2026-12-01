@@ -160,7 +160,7 @@ Known vulnerabilities (CVE) checked on 2026-11-30: one Tomcat CVE is left, with 
 
 An aspect (AOP) logs each call of the users API: the route, the HTTP status, the time in ms and the id.
 It logs no personal data (GDPR): we log references to the inputs and outputs, not their values.
-[TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) gives the details.
+[TECHNICAL-CHOICES.md](TECHNICAL-CHOICES.md) explains why.
 
 The console shows text:
 
