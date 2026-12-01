@@ -226,6 +226,8 @@ class UserControllerTest {
 				Arguments.of(body(" " + "a".repeat(maxLength) + " ", BIRTHDATE, COUNTRY), "userName", tooLong),
 				Arguments.of(body("alice", null, COUNTRY), "birthdate", "is required"),
 				Arguments.of(body("alice", "31/01/2000", COUNTRY), "birthdate", "must be a date in the format yyyy-MM-dd"),
+				Arguments.of("{\"userName\": \"alice\", \"birthdate\": 10000, \"country\": \"%s\"}".formatted(COUNTRY),
+						"birthdate", "must be a date in the format yyyy-MM-dd"),
 				Arguments.of(body("alice", "2999-01-01", COUNTRY), "birthdate", "must be in the past"),
 				Arguments.of(body("alice", BIRTHDATE, null), "country", "is required"),
 				Arguments.of(body("alice", BIRTHDATE, "FRA"), "country", notACountry),
