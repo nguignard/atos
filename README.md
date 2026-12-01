@@ -176,7 +176,7 @@ The file `logs/users-api.log` has the same lines in JSON (ECS format), for log t
 
 ## Tests
 
-- 92 tests: unit (Mockito), web (`@WebMvcTest`), database (`@DataJpaTest`) and end-to-end (`@SpringBootTest`).
+- 93 tests: unit (Mockito), web (`@WebMvcTest`), database (`@DataJpaTest`) and end-to-end (`@SpringBootTest`).
 - JaCoCo coverage on 2026-12-01: instructions 98.9%, branches 83.0%, lines 98.8% (report: `target/site/jacoco/index.html`).
 
 ## Technical choices

@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import tools.jackson.databind.DatabindException;
-import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.ValueInstantiationException;
 
 import fr.nguignard.users.application.UserDoesNotLiveInFranceException;
@@ -84,7 +84,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleHttpMessageNotReadable(
 			@NonNull HttpMessageNotReadableException exception, @NonNull HttpHeaders headers,
 			@NonNull HttpStatusCode status, @NonNull WebRequest request) {
-		if (exception.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType() == LocalDate.class) {
+		if (exception.getCause() instanceof MismatchedInputException invalid && invalid.getTargetType() == LocalDate.class) {
 			return badField(exception, fieldOf(invalid), "must be a date in the format yyyy-MM-dd", headers, status, request);
 		}
 		if (exception.getCause() instanceof ValueInstantiationException invalid && invalid.getType().isEnumType()) {

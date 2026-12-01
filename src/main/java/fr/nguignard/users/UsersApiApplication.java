@@ -17,7 +17,7 @@ public class UsersApiApplication {
 	}
 
 	// The users live in France: the age is counted on the date in Paris, not on the date of the machine.
-	// Overseas France can be up to 11 hours away from Paris: kept simple on purpose (KISS).
+	// Overseas France can be up to 12 hours away from Paris: kept simple on purpose (KISS).
 	@Bean
 	Clock clock() {
 		return Clock.system(FRANCE);
