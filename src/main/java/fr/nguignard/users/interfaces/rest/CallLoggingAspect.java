@@ -43,7 +43,7 @@ class CallLoggingAspect {
 
 	private static final int HANDLER_ARG = 2;
 
-	@Around("@within(org.springframework.web.bind.annotation.RestController)")
+	@Around("@within(org.springframework.web.bind.annotation.RestController) && within(fr.nguignard.users..*)")
 	public Object logCall(ProceedingJoinPoint call) throws Throwable {
 		var start = System.nanoTime();
 		Optional.ofNullable(RequestContextHolder.getRequestAttributes())
